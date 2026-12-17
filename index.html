@@ -8,11 +8,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@100;200;300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@100;200;300;400;500&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
 /* 계획: 따뜻한 종이색 바탕, 잉크색 글자, 청회색 포인트 하나. 화면은 한 칼럼, 사진(장면)이 가장 크게. */
 :root{--paper:#f3f3f1;--ink:#111;--mute:#8a8a87;--line:#d9d9d5;--accent:#111;
---serif:'Noto Sans KR',-apple-system,'Apple SD Gothic Neo',sans-serif;--sans:'Noto Sans KR',-apple-system,'Apple SD Gothic Neo',sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;color-scheme:light}
+--serif:'Gowun Dodum','Noto Sans KR',-apple-system,'Apple SD Gothic Neo',sans-serif;--sans:'Gowun Dodum','Noto Sans KR',-apple-system,'Apple SD Gothic Neo',sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{background:#e4e4e1;color:var(--ink);font-family:var(--sans);font-weight:300}
 body{min-height:100vh}
@@ -377,6 +377,8 @@ body[data-s=enter] #prog em,body[data-s=exp] #prog em{color:rgba(255,255,255,.6)
 .path .cap span{font-size:10.5px;display:block}
 .path .out .orb{outline-offset:3px}
 .path+.legend{margin-top:44px}
+/* 폰트: 살짝 귀여운 고운돋움 */
+#s-home h1,#s-discover h2,#s-sense h2,#s-pick h2,#s-reflect h2,#s-done h2,#s-log h2,#s-select h2{letter-spacing:-.03em;line-height:1.4}
 @media (max-height:740px){.path{gap:10px 8px}.path .orb{width:calc(44px + (var(--k) * 5px))}.path li:nth-child(3n+2){transform:translateY(16px)}.path+.legend{margin-top:28px}#s-sense h2{margin-bottom:10px}}
 .legend{margin-top:6px;font:400 9px var(--mono);letter-spacing:.14em;color:#8a8a87;text-transform:uppercase}
 
