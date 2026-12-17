@@ -121,7 +121,7 @@ canvas{display:block;width:100%;height:100%}
 #s-select .foot{padding:14px 26px 20px;flex:none;position:sticky;bottom:0;background:var(--paper)}
 </style>
 <section class="screen" id="s-select" aria-label="선택">
-  <div class="fig"><button class="back" data-back>← 다시 고르기</button><canvas id="selCv"></canvas></div>
+  <div class="fig"><button class="back" data-back>← 다시 고르기</button><div class="ph"></div><canvas id="selCv"></canvas></div>
   <div class="body">
     <small id="sd-kicker"></small>
     <h2 id="sd-title"></h2>
@@ -150,7 +150,7 @@ canvas{display:block;width:100%;height:100%}
 #s-enter .row button{font-size:15px;color:#fff;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.6)}
 </style>
 <section class="screen" id="s-enter" aria-label="진입">
-  <div class="bg"><canvas id="entCv"></canvas></div><div class="shade"></div>
+  <div class="bg"><div class="ph"></div><canvas id="entCv"></canvas></div><div class="shade"></div>
   <div class="wrap">
     <div class="top" style="padding:0"><button class="back" data-back>← 돌아가기</button></div>
     <div class="txt" id="entTxt"></div>
@@ -178,7 +178,7 @@ canvas{display:block;width:100%;height:100%}
 #s-exp .row .end{border-bottom:1px solid rgba(255,255,255,.65)}
 </style>
 <section class="screen" id="s-exp" aria-label="경험">
-  <div class="bg"><canvas id="expCv"></canvas></div><div class="shade"></div>
+  <div class="bg"><div class="ph"></div><canvas id="expCv"></canvas></div><div class="shade"></div>
   <div class="wrap">
     <div class="ttl" id="expTitle"></div>
     <div class="q"><p id="expQ"></p></div>
@@ -420,6 +420,31 @@ body[data-s=enter] #prog em,body[data-s=exp] #prog em{color:rgba(255,255,255,.6)
 #s-done p{color:#6f6f6c}
 #s-done .foot .ghost{font-size:10.5px}
 .screen.on{animation:fin .7s ease}
+</style>
+
+<style>
+/* ===== 실제 사진 소재 (힉스필드) ===== */
+.ph{display:none;position:absolute;inset:-5%;background-size:cover;background-position:center;animation:kb 32s ease-in-out infinite alternate;will-change:transform}
+.hasph .ph{display:block}.hasph canvas{display:none}
+@keyframes kb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(-2.5%,-2%)}}
+#s-enter .bg.hasph,#s-exp .bg.hasph{filter:brightness(.8) contrast(1.05) saturate(.9);overflow:hidden}
+#s-select.photo{color:#fff;background:#0b0b0b}
+#s-select.photo .fig{position:fixed;inset:0;height:auto;min-height:0;z-index:0;overflow:hidden;background:#0b0b0b}
+#s-select.photo .fig::before{height:22%;background:linear-gradient(rgba(0,0,0,.5),transparent)}
+#s-select.photo .fig::after{height:78%;background:linear-gradient(transparent,rgba(8,8,8,.55) 35%,rgba(8,8,8,.92))}
+#s-select.photo .body{position:relative;z-index:1;margin-top:42dvh;padding:0 26px 10px;flex:none}
+#s-select.photo small{color:rgba(255,255,255,.7)}
+#s-select.photo h2{font-size:46px;font-weight:200;letter-spacing:-.06em;line-height:1.15;color:#fff;margin:10px 0 12px}
+#s-select.photo .d{color:rgba(255,255,255,.78)}
+#s-select.photo h4{color:rgba(255,255,255,.6)}
+#s-select.photo li{border-top:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.92)}
+#s-select.photo li i{color:rgba(255,255,255,.55)}
+#s-select.photo .foot{position:sticky;bottom:0;z-index:2;background:linear-gradient(transparent,rgba(8,8,8,.9) 40%)}
+#s-select.photo .cta{background:#fff;color:#111}
+#s-select.photo .back{color:#fff;z-index:3}
+#s-select.photo ~ #prog,body[data-s=select] #prog span{background:rgba(255,255,255,.4)}
+body[data-s=select] #prog span.done,body[data-s=select] #prog span.cur{background:#fff}
+body[data-s=select] #prog em{color:rgba(255,255,255,.6)}
 </style>
 <script>
 /* 일반 웹주소용: 브라우저 받아쓰기(사파리·크롬)를 dictation 형태로 감싼다 */
@@ -667,6 +692,7 @@ breath(seed){return(c,w,h,t,p)=>{bgGrad(c,w,h,p);const s=.5-.5*Math.cos(t*6.283/
 /* ---------- 장면 관리 ---------- */
 const scenes=new Set();
 function mount(owner,canvas,exp,animate){
+  if(canvas.parentNode&&canvas.parentNode.classList.contains('hasph'))return null;
   const draw=SC[exp.sc](hash(exp.t));
   const o={owner,canvas,animate,t0:performance.now()-4000,draw,exp};
   o.size=()=>{const dpr=Math.min(window.devicePixelRatio||1,animate?1.5:2),r=canvas.getBoundingClientRect();
@@ -849,7 +875,13 @@ function buildDiscover(){
 $('#dlist').addEventListener('click',e=>{const b=e.target.closest('.item');if(b){S.exp=S.list[+b.dataset.i];go('select')}});
 
 /* SELECT */
-function buildSelect(){const x=S.exp;
+const PHOTOS=["https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_172811_f24c90f4-1d69-47b3-8e7b-49fce9ce9979.699cdfcefa5ddb18b6db28e38d717459d0317ee5dd2f2c0c0f7eeea7413b3974.png", "https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_172811_440775b9-94a5-4464-8d75-61e4ee544af4.873a894f68f8f4af76ed79ac765eeae60e2e11b370071304b1bfdfd93ac17500.png", "https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_172812_e23fc008-8356-4787-a633-93364df70518.30297383c4f0bc27ab6bfb9a806287932344fefee3714ca3bf6242ec9ea04937.png", "https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_172812_4f997739-b024-42be-9c07-e73142ef5ce5.3563faea733e7d0267553a83ebb6a497e1d547b6207dd2e0ca8183d4ff689593.png"];
+const PHMAP={bubbles:[0,1],droplets:[2],ripple:[2],caustics:[2],motes:[3],fabric:[3],wipe:[3]};
+function photoOf(x){const a=PHMAP[x.sc];if(!a)return null;return PHOTOS[a[hash(x.t)%a.length]]}
+function applyPhoto(sel,x){const box=document.querySelector(sel),u=photoOf(x);if(!box)return;const ph=box.querySelector('.ph');
+  box.classList.toggle('hasph',!!u);if(box.closest('#s-select'))document.getElementById('s-select').classList.toggle('photo',!!u);
+  if(ph)ph.style.backgroundImage=u?`url("${u}")`:'none'}
+function buildSelect(){const x=S.exp;applyPhoto('#s-select .fig',x);
   $('#sd-kicker').textContent=x.t;$('#sd-title').textContent=x.st;$('#sd-desc').textContent=x.d;
   $('#sd-obs').innerHTML=x.o.map((t,i)=>`<li><i>${i+1}</i><span>${esc(t)}</span></li>`).join('');
   
@@ -858,7 +890,7 @@ function buildSelect(){const x=S.exp;
 $('#goEnter').onclick=()=>go('enter');
 
 /* ENTER */
-function buildEnter(){const x=S.exp;
+function buildEnter(){const x=S.exp;applyPhoto('#s-enter .bg',x);
   $('#entTxt').innerHTML=[x.e[0],x.e[1],'특별한 것을 찾으려고 하지 않아도 괜찮아요.'].map((t,i)=>`<p class="${i===2?'soft':''}">${esc(t)}</p>`).join('');
   const bar=$('#entBar');bar.style.transition='none';bar.style.width='0';
   requestAnimationFrame(()=>{mount('enter',$('#entCv'),x,true);
@@ -899,7 +931,7 @@ async function summarize(){
 let wake=null;
 async function holdWake(){try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function releaseWake(){try{wake&&wake.release();wake=null}catch(e){}}
-function buildExp(){const x=S.exp;
+function buildExp(){const x=S.exp;applyPhoto('#s-exp .bg',x);
   $('#memoTxt').value=S.memo||'';$('#memoBox').hidden=true;$('#memoBtn').setAttribute('aria-pressed','false');
   $('#expTitle').textContent=x.t;$('#snd').textContent='소리 켜기';$('#snd').setAttribute('aria-pressed','false');
   const q=$('#expQ');q.classList.remove('in');let i=0;
