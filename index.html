@@ -751,7 +751,14 @@ function buildExp(){const x=S.exp;
   $('#expTitle').textContent=x.t;$('#snd').textContent='소리 켜기';$('#snd').setAttribute('aria-pressed','false');
   const q=$('#expQ');q.classList.remove('in');let i=0;
   requestAnimationFrame(()=>mount('exp',$('#expCv'),x,true));
-  const show=()=>{if(i>=x.q.length)return;q.classList.remove('in');setTimeout(()=>{q.textContent=x.q[i];i++;q.classList.add('in')},2200)};
+  const GEN=['숨을 한 번 천천히 내쉬세요.','주의가 다른 곳으로 갔다면, 알아차리고 다시 돌아오세요. 그것으로 충분해요.','어깨와 턱의 힘을 다시 한 번 풀어 주세요.','지금 느끼는 것을 그대로 두세요. 바꾸려 하지 않아도 돼요.','서두를 것 없어요. 천천히 하세요.','숨을 들이쉬고, 내쉬고. 지금은 그것만 하세요.','방금 느낀 것이 아직 남아 있는지 가만히 지켜보세요.','지금 이 순간에 그냥 머무르세요.','눈 주위와 이마를 부드럽게 풀어 주세요.','발바닥이 바닥에 닿아 있는 것을 느껴 보세요.'];
+  const mid=x.q.slice(1,7);let bag=[],last=x.q[x.q.length-1];
+  const nextLine=()=>{
+    if(i<x.q.length)return x.q[i];
+    if(!bag.length){bag=mid.concat(GEN);for(let k=bag.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[bag[k],bag[j]]=[bag[j],bag[k]]}
+      if(bag[bag.length-1]===last)bag.reverse()}
+    last=bag.pop();return last};
+  const show=()=>{q.classList.remove('in');setTimeout(()=>{q.textContent=nextLine();i++;q.classList.add('in')},2200)};
   timers.push(setTimeout(()=>{q.textContent=x.q[0];i=1;q.classList.add('in')},1200));
   timers.push(setInterval(show,13800));
   holdWake();
