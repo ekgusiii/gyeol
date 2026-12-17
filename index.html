@@ -753,7 +753,7 @@ function buildExp(){const x=S.exp;
   requestAnimationFrame(()=>mount('exp',$('#expCv'),x,true));
   const show=()=>{if(i>=x.q.length)return;q.classList.remove('in');setTimeout(()=>{q.textContent=x.q[i];i++;q.classList.add('in')},2200)};
   timers.push(setTimeout(()=>{q.textContent=x.q[0];i=1;q.classList.add('in')},1200));
-  timers.push(setInterval(show,15000));
+  timers.push(setInterval(show,13800));
   holdWake();
 }
 $('#snd').onclick=()=>{const b=$('#snd');
