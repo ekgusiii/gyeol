@@ -166,6 +166,10 @@ canvas{display:block;width:100%;height:100%}
 #s-exp .q p.in{opacity:1}
 #s-exp .row{display:flex;justify-content:space-between;align-items:center;padding-bottom:24px}
 #s-exp .row button{font-size:14px;color:#fff;padding:10px 0;opacity:.9}
+#s-exp #memoBox{padding-bottom:10px}
+#s-exp #memoTxt{width:100%;background:rgba(0,0,0,.22);border:0;border-bottom:1px solid rgba(255,255,255,.55);color:#fff;font:inherit;font-family:var(--serif);font-size:16px;line-height:1.6;padding:10px 12px;resize:none;border-radius:0;-webkit-appearance:none}
+#s-exp #memoTxt::placeholder{color:rgba(255,255,255,.6)}
+#s-exp #memoBtn[aria-pressed=true]{border-bottom:1px solid rgba(255,255,255,.65)}
 #s-exp .row .end{border-bottom:1px solid rgba(255,255,255,.65)}
 </style>
 <section class="screen" id="s-exp" aria-label="경험">
@@ -173,7 +177,8 @@ canvas{display:block;width:100%;height:100%}
   <div class="wrap">
     <div class="ttl" id="expTitle"></div>
     <div class="q"><p id="expQ"></p></div>
-    <div class="row"><button id="snd" aria-pressed="false">소리 켜기</button><button id="mic" hidden aria-pressed="false">음성 기록 꺼짐</button><button class="end" id="endExp">경험 끝내기</button></div>
+    <div id="memoBox" hidden><textarea id="memoTxt" rows="2" maxlength="300" placeholder="느낀 감각을 적어 둬요 (안 써도 돼요)"></textarea></div>
+    <div class="row"><button id="snd" aria-pressed="false">소리 켜기</button><button id="mic" hidden aria-pressed="false">음성 기록 꺼짐</button><button id="memoBtn" aria-pressed="false">메모</button><button class="end" id="endExp">경험 끝내기</button></div>
   </div>
 </section>
 
@@ -631,7 +636,7 @@ function startFromSense(){
   const [n,,sc]=P.sense,g=GUIDE[n];
   S.exp={t:`${S.action} · ${n}`,d:`${S.action} 하는 동안 ${n}에 집중하기`,st:n,sc,p:PAL[sc],mine:true,
     o:[],e:[P.rand?`오늘의 감각은 ${n}이에요.`:`잠시 ${n}에 주의를 모아 보세요.`,g[0]],q:g[1]};
-  R.says=[];S.summary=null;
+  R.says=[];S.summary=null;S.memo='';
   go('enter')}
 
 async function suggest(a,sn){
@@ -742,17 +747,21 @@ let wake=null;
 async function holdWake(){try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function releaseWake(){try{wake&&wake.release();wake=null}catch(e){}}
 function buildExp(){const x=S.exp;
+  $('#memoTxt').value=S.memo||'';$('#memoBox').hidden=true;$('#memoBtn').setAttribute('aria-pressed','false');
   $('#expTitle').textContent=x.t;$('#snd').textContent='소리 켜기';$('#snd').setAttribute('aria-pressed','false');
   const q=$('#expQ');q.classList.remove('in');let i=0;
   requestAnimationFrame(()=>mount('exp',$('#expCv'),x,true));
-  const show=()=>{q.classList.remove('in');setTimeout(()=>{q.textContent=x.q[i%x.q.length];i++;q.classList.add('in')},450)};
+  const show=()=>{q.classList.remove('in');setTimeout(()=>{q.textContent=x.q[i%x.q.length];i++;q.classList.add('in')},2200)};
   timers.push(setTimeout(()=>{q.textContent=x.q[0];i=1;q.classList.add('in')},1200));
-  timers.push(setInterval(show,3000));
+  timers.push(setInterval(show,10000));
   holdWake();
 }
 $('#snd').onclick=()=>{const b=$('#snd');
   if(snd){soundOff();b.textContent='소리 켜기';b.setAttribute('aria-pressed','false')}
   else{const k=['bubbles','droplets','caustics','ripple'].includes(S.exp.sc)?'water':'soft';if(soundOn(k)){b.textContent='소리 끄기';b.setAttribute('aria-pressed','true')}}};
+$('#memoBtn').onclick=()=>{const b=$('#memoBtn'),box=$('#memoBox'),on=box.hidden;
+  box.hidden=!on;b.setAttribute('aria-pressed',String(on));if(on)setTimeout(()=>$('#memoTxt').focus(),30)};
+$('#memoTxt').addEventListener('input',e=>{S.memo=e.target.value});
 $('#endExp').onclick=async()=>{await stopListen();go('reflect')};
 
 /* REFLECT */
@@ -761,7 +770,7 @@ const RQ=[
  {id:'found',q:'새롭게 발견한 것이 있었나요?',o:['있었어요','조금요','없었어요'],note:true},
  {id:'again',q:'다시 경험하고 싶은 감각이었나요?',o:['또 해보고 싶어요','한 번이면 충분해요','모르겠어요']}
 ];
-function buildReflect(){S.ans={};S.note='';$('#note').value='';
+function buildReflect(){S.ans={};S.note='';$('#note').value=S.memo||'';
   const box=$('#sumBox');
   if(R.says.length){box.hidden=false;$('#refH').textContent='오늘 느낀 것';$('#sumList').innerHTML='<div class="wait">말한 내용을 정리하고 있어요…</div>';
     summarize().then(r=>{if(cur!=='reflect')return;S.summary=r;$('#sumList').innerHTML=(r||[]).map(t=>`<li>${esc(t)}</li>`).join('')})}
