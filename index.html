@@ -252,11 +252,10 @@ canvas{display:block;width:100%;height:100%}
 <section class="screen" id="s-sense" aria-label="감각 고르기">
   <div class="top pad"><button class="back" data-back>← 돌아가기</button><span class="mark">결</span></div>
   <div class="wrap"><small class="kk">SENSE</small><h2 id="senTitle"></h2>
-    <div class="hero"><div class="heroOrb" id="heroOrb"><canvas id="senHero"></canvas><span id="senHeroTxt">RANDOM</span></div>
-      <div class="heroCap"><small id="senNo"></small><b id="senName"></b><span id="senDesc"></span></div></div>
-    <ul id="senList" class="strip"></ul>
+    <div class="ringWrap"><div class="ring"><div class="heroOrb" id="heroOrb"><canvas id="senHero"></canvas><span id="senHeroTxt">RANDOM</span></div><ul id="senList" class="strip"></ul></div></div>
+    <div class="heroCap"><small id="senNo"></small><b id="senName"></b><span id="senDesc"></span></div>
     <button class="cta" id="senGo" type="button">이 감각으로 시작</button>
-    <p class="legend">옆으로 넘겨 고르기 — 점선은 오감 밖</p></div>
+    <p class="legend">눌러서 고르기 — 점선은 오감 밖</p></div>
 </section>
 <section class="screen" id="s-pick" aria-label="감각 떠올리기">
   <div class="top pad"><button class="back" data-back>← 감각 다시 고르기</button><span class="mark">결</span></div>
@@ -369,31 +368,32 @@ body[data-s=enter] #prog em,body[data-s=exp] #prog em{color:rgba(255,255,255,.6)
 .path .out .orb{outline:1px dashed #111;outline-offset:4px}
 .path .rnd .orb{background:transparent;border:1px solid #111;display:flex;align-items:center;justify-content:center;font:400 10px var(--mono);letter-spacing:.16em;color:#111}
 .path .rnd:hover .orb{background:#111;color:#f3f3f1}
-/* 감각 선택 v3: 큰 미리보기 + 가로 스트립 (핀터레스트 레퍼런스) */
+/* 감각 선택 v4: 가운데 큰 미리보기 + 둘레에 전부 (핀터레스트 레퍼런스) */
 #s-sense .wrap{padding:6px 0 18px;flex:1;display:flex;flex-direction:column;min-height:0}
 #s-sense .kk,#s-sense h2{margin-left:26px;margin-right:26px}
 #s-sense h2{font-size:clamp(20px,5.6vw,24px);margin-top:6px;margin-bottom:0}
-.hero{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2.4dvh,22px);padding:8px 0}
-.heroOrb{position:relative;width:min(60vw,31dvh,260px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#e4e4e0;box-shadow:0 34px 60px -28px rgba(0,0,0,.35),0 0 0 10px #f3f3f1,0 0 0 11px #d9d9d5;transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .3s}
-.heroOrb.swap{transform:scale(.9);opacity:.35}
-.heroOrb.out{box-shadow:0 34px 60px -28px rgba(0,0,0,.35),0 0 0 10px #f3f3f1,0 0 0 11px transparent;outline:1px dashed #111;outline-offset:10px}
+.ringWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 0}
+.ring{position:relative;width:min(90vw,46dvh,400px);aspect-ratio:1}
+.heroOrb{position:absolute;left:50%;top:50%;width:52%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#e4e4e0;box-shadow:0 30px 50px -24px rgba(0,0,0,.35),0 0 0 8px #f3f3f1,0 0 0 9px #d9d9d5;transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .3s}
+.heroOrb.swap{transform:translate(-50%,-50%) scale(.88);opacity:.35}
+.heroOrb.out{box-shadow:0 30px 50px -24px rgba(0,0,0,.35);outline:1px dashed #111;outline-offset:8px}
 .heroOrb canvas{position:absolute;inset:0;width:100%;height:100%!important;filter:grayscale(.8) contrast(1.05)}
-.heroOrb span{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font:400 11px var(--mono);letter-spacing:.2em;color:#111;background:transparent}
+.heroOrb span{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font:400 11px var(--mono);letter-spacing:.2em;color:#111}
 .heroOrb.rnd{background:transparent}
 .heroOrb.rnd canvas{display:none}.heroOrb.rnd span{display:flex}
-.heroCap{text-align:center;min-height:78px}
+.heroCap{text-align:center;min-height:76px}
 .heroCap small{display:block;font:400 9px/1.6 var(--mono);letter-spacing:.16em;color:#8a8a87}
 .heroCap b{display:block;font:400 28px/1.25 var(--sans);letter-spacing:-.03em;color:#111;margin:2px 0 2px}
 .heroCap span{font:400 12px/1.5 var(--sans);color:#6f6f6c}
-.strip{list-style:none;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px calc(50% - 31px) 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.strip::-webkit-scrollbar{display:none}
-.strip li{flex:none;scroll-snap-align:center;transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .3s;transform:scale(.7);opacity:.5}
-.strip li.on{transform:scale(1);opacity:1}
-.strip button{display:block;text-align:center}
-.strip .orb{position:relative;display:block;width:62px;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#d9d9d5}
+.strip{list-style:none;position:absolute;inset:0}
+.strip li{position:absolute;width:19%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.86);opacity:.7;transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .3s}
+.strip li.on{transform:translate(-50%,-50%) scale(1.14);opacity:1}
+.strip button{display:block;width:100%;height:100%;border-radius:50%}
+.strip .orb{position:relative;display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;background:#d9d9d5}
+.strip li.on .orb{box-shadow:0 0 0 2px #f3f3f1,0 0 0 3px #111}
 .strip .orb canvas{position:absolute;inset:0;width:100%;height:100%!important;filter:grayscale(.85) contrast(1.05)}
 .strip .out .orb{outline:1px dashed #111;outline-offset:3px}
-.strip .rnd .orb{background:transparent;border:1px solid #111;display:flex;align-items:center;justify-content:center;font:400 9px var(--mono);letter-spacing:.1em;color:#111}
+.strip .rnd .orb{background:transparent;border:1px solid #111;display:flex;align-items:center;justify-content:center;font:400 8px var(--mono);letter-spacing:.08em;color:#111}
 #senGo{width:calc(100% - 52px);margin:10px 26px 0}
 #s-sense .legend{text-align:center;margin-top:12px}
 /* 감각 선택: 스크롤 없이 한 화면에 3×3 */
@@ -846,18 +846,16 @@ function setSense(i,scroll){
     $('#senGo').textContent=isR?'맡길게요':'이 감각으로 시작';
     hero.classList.remove('swap');
   },150);
-  if(scroll){senLock=Date.now()+500;const e=li[i];ul.scrollTo({left:e.offsetLeft-(ul.clientWidth-e.offsetWidth)/2,behavior:'smooth'})}
 }
 function buildSense(){
   $('#senTitle').innerHTML=`‘${esc(S.action)}’ 하는 동안<br>어떤 감각에 집중해 볼까요?`;
   $('#senList').innerHTML=SENSES.map(([n,d],i)=>`<li class="${i>=5?'out':''}"><button type="button" data-i="${i}" aria-label="${n}, ${d}"><span class="orb"><canvas></canvas></span></button></li>`).join('')
     +`<li class="rnd"><button type="button" data-i="r" aria-label="랜덤, 오늘은 맡길게요"><span class="orb">RANDOM</span></button></li>`;
   requestAnimationFrame(()=>{document.querySelectorAll('#senList canvas').forEach((c,i)=>{const sc=SENSES[i][2];mount('sense',c,{sc,p:PAL[sc],t:SENSES[i][0]},false)});
-    setSense(0,false);$('#senList').scrollLeft=0});
+    [...$('#senList').children].forEach((e,k,arr)=>{const ang=-Math.PI/2+k*2*Math.PI/arr.length;e.style.left=(50+40*Math.cos(ang))+'%';e.style.top=(50+40*Math.sin(ang))+'%'});setSense(0,false)});
 }
 function rollSense(){let i;do{i=Math.floor(Math.random()*SENSES.length)}while(P.sense&&SENSES[i]===P.sense&&SENSES.length>1);return SENSES[i]}
 $('#senList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setSense(b.dataset.i==='r'?SENSES.length:+b.dataset.i,true)});
-{let tk=0;$('#senList').addEventListener('scroll',()=>{if(tk||Date.now()<senLock)return;tk=requestAnimationFrame(()=>{tk=0;const ul=$('#senList'),c=ul.scrollLeft+ul.clientWidth/2;let best=0,bd=1e9;[...ul.children].forEach((e,k)=>{const d=Math.abs(e.offsetLeft+e.offsetWidth/2-c);if(d<bd){bd=d;best=k}});if(best!==senSel)setSense(best,false)})},{passive:true})}
 $('#senGo').onclick=()=>{if(senSel>=SENSES.length){P.rand=true;P.sense=rollSense()}else{P.rand=false;P.sense=SENSES[senSel]}startListen();startFromSense()};
 /* 감각을 고르면 바로 진입(ENTER) 화면으로 */
 const GUIDE={시각:['눈이 머무는 곳을 따라가 보세요. 빛과 그늘, 색이 변하는 자리를 가만히 바라보세요.',["눈을 천천히 한 번 깜빡이세요.", "앞을 보세요. 한 곳에 눈을 두고, 그곳만 바라보세요.", "지금 보이는 것 중 가장 밝은 곳을 찾아 눈을 옮기세요.", "그곳의 색을 하나만 정해서 바라보세요. 이름은 붙이지 않아도 돼요.", "이번에는 가장 어두운 곳으로 눈을 옮기세요.", "밝은 곳과 어두운 곳의 경계선을 눈으로 천천히 따라가세요.", "눈에 힘을 빼세요. 이마와 눈 주위가 부드러워지게 두세요.", "보려고 하지 말고, 눈에 들어오는 대로 두세요."]],
