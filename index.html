@@ -364,6 +364,20 @@ body[data-s=enter] #prog em,body[data-s=exp] #prog em{color:rgba(255,255,255,.6)
 .path .out .orb{outline:1px dashed #111;outline-offset:4px}
 .path .rnd .orb{background:transparent;border:1px solid #111;display:flex;align-items:center;justify-content:center;font:400 10px var(--mono);letter-spacing:.16em;color:#111}
 .path .rnd:hover .orb{background:#111;color:#f3f3f1}
+/* 감각 선택: 스크롤 없이 한 화면에 3×3 */
+#s-sense .wrap{padding:6px 22px 20px}
+#s-sense h2{margin:6px 0 22px}
+.path{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 8px;align-items:start}
+.path li{display:block;margin:0;padding:0!important}
+.path li:nth-child(3n+2){transform:translateY(26px)}
+.path button{flex-direction:column!important;align-items:center;gap:9px;text-align:center}
+.path .orb{width:calc(68px + (var(--k) * 6px))}
+.path .cap{text-align:center}
+.path .cap b{font-size:18px;margin:2px 0 1px}
+.path .cap span{font-size:10.5px;display:block}
+.path .out .orb{outline-offset:3px}
+.path+.legend{margin-top:44px}
+@media (max-height:740px){.path{gap:10px 8px}.path .orb{width:calc(44px + (var(--k) * 5px))}.path li:nth-child(3n+2){transform:translateY(16px)}.path+.legend{margin-top:28px}#s-sense h2{margin-bottom:10px}}
 .legend{margin-top:6px;font:400 9px var(--mono);letter-spacing:.14em;color:#8a8a87;text-transform:uppercase}
 
 /* 장면 캔버스 */
