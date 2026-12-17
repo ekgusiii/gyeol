@@ -379,7 +379,10 @@ body[data-s=enter] #prog em,body[data-s=exp] #prog em{color:rgba(255,255,255,.6)
 .heroOrb.out{box-shadow:0 30px 50px -24px rgba(0,0,0,.35);outline:1px dashed #111;outline-offset:8px}
 .heroOrb canvas{position:absolute;inset:0;width:100%;height:100%!important;filter:grayscale(.8) contrast(1.05)}
 .heroOrb span{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font:400 11px var(--mono);letter-spacing:.2em;color:#111}
-.heroOrb.rnd{background:transparent}
+.heroOrb{background-size:cover;background-position:center}
+.heroOrb.hasimg canvas{display:none}
+.strip .orb.ph1{background-size:cover;background-position:center}
+.heroOrb.rnd{background:transparent;background-image:none!important}
 .heroOrb.rnd canvas{display:none}.heroOrb.rnd span{display:flex}
 .heroCap{text-align:center;min-height:76px}
 .heroCap small{display:block;font:400 9px/1.6 var(--mono);letter-spacing:.16em;color:#8a8a87}
@@ -839,7 +842,8 @@ function setSense(i,scroll){
   setTimeout(()=>{
     unmount('senhero');
     hero.classList.toggle('rnd',isR);hero.classList.toggle('out',!isR&&i>=5);
-    if(!isR){const sc=SENSES[i][2];mount('senhero',$('#senHero'),{sc,p:PAL[sc],t:SENSES[i][0]},true)}
+    const u=isR?null:photoOf({sc:SENSES[i][2],t:SENSES[i][0]});hero.style.backgroundImage=u?`url("${u}")`:'none';hero.classList.toggle('hasimg',!!u);
+    if(!isR&&!u){const sc=SENSES[i][2];mount('senhero',$('#senHero'),{sc,p:PAL[sc],t:SENSES[i][0]},true)}
     $('#senNo').textContent='N°'+String(i+1).padStart(2,'0');
     $('#senName').textContent=isR?'랜덤':SENSES[i][0];
     $('#senDesc').textContent=isR?'오늘은 맡길게요':SENSES[i][1];
@@ -849,9 +853,9 @@ function setSense(i,scroll){
 }
 function buildSense(){
   $('#senTitle').innerHTML=`‘${esc(S.action)}’ 하는 동안<br>어떤 감각에 집중해 볼까요?`;
-  $('#senList').innerHTML=SENSES.map(([n,d],i)=>`<li class="${i>=5?'out':''}"><button type="button" data-i="${i}" aria-label="${n}, ${d}"><span class="orb"><canvas></canvas></span></button></li>`).join('')
+  $('#senList').innerHTML=SENSES.map(([n,d,sc],i)=>{const u=photoOf({sc,t:n});return `<li class="${i>=5?'out':''}"><button type="button" data-i="${i}" aria-label="${n}, ${d}"><span class="orb${u?' ph1':''}"${u?` style="background-image:url('${u}')"`:''}>${u?'':'<canvas></canvas>'}</span></button></li>`}).join('')
     +`<li class="rnd"><button type="button" data-i="r" aria-label="랜덤, 오늘은 맡길게요"><span class="orb">RANDOM</span></button></li>`;
-  requestAnimationFrame(()=>{document.querySelectorAll('#senList canvas').forEach((c,i)=>{const sc=SENSES[i][2];mount('sense',c,{sc,p:PAL[sc],t:SENSES[i][0]},false)});
+  requestAnimationFrame(()=>{document.querySelectorAll('#senList li').forEach((li,i)=>{const c=li.querySelector('canvas');if(c&&SENSES[i]){const sc=SENSES[i][2];mount('sense',c,{sc,p:PAL[sc],t:SENSES[i][0]},false)}});
     [...$('#senList').children].forEach((e,k,arr)=>{const ang=-Math.PI/2+k*2*Math.PI/arr.length;e.style.left=(50+40*Math.cos(ang))+'%';e.style.top=(50+40*Math.sin(ang))+'%'});setSense(0,false)});
 }
 function rollSense(){let i;do{i=Math.floor(Math.random()*SENSES.length)}while(P.sense&&SENSES[i]===P.sense&&SENSES.length>1);return SENSES[i]}
@@ -938,8 +942,8 @@ function buildDiscover(){
 $('#dlist').addEventListener('click',e=>{const b=e.target.closest('.item');if(b){S.exp=S.list[+b.dataset.i];go('select')}});
 
 /* SELECT */
-const PHOTOS=["https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_172811_f24c90f4-1d69-47b3-8e7b-49fce9ce9979.699cdfcefa5ddb18b6db28e38d717459d0317ee5dd2f2c0c0f7eeea7413b3974.png", "https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_172811_440775b9-94a5-4464-8d75-61e4ee544af4.873a894f68f8f4af76ed79ac765eeae60e2e11b370071304b1bfdfd93ac17500.png", "https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_172812_e23fc008-8356-4787-a633-93364df70518.30297383c4f0bc27ab6bfb9a806287932344fefee3714ca3bf6242ec9ea04937.png", "https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_172812_4f997739-b024-42be-9c07-e73142ef5ce5.3563faea733e7d0267553a83ebb6a497e1d547b6207dd2e0ca8183d4ff689593.png"];
-const PHMAP={bubbles:[0,1],droplets:[2],ripple:[2],caustics:[2],motes:[3],fabric:[3],wipe:[3]};
+const PHOTOS=["https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_172811_f24c90f4-1d69-47b3-8e7b-49fce9ce9979.699cdfcefa5ddb18b6db28e38d717459d0317ee5dd2f2c0c0f7eeea7413b3974.png", "https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_172811_440775b9-94a5-4464-8d75-61e4ee544af4.873a894f68f8f4af76ed79ac765eeae60e2e11b370071304b1bfdfd93ac17500.png", "https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_172812_e23fc008-8356-4787-a633-93364df70518.30297383c4f0bc27ab6bfb9a806287932344fefee3714ca3bf6242ec9ea04937.png", "https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_172812_4f997739-b024-42be-9c07-e73142ef5ce5.3563faea733e7d0267553a83ebb6a497e1d547b6207dd2e0ca8183d4ff689593.png","https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_175212_c298e3bf-aafe-42e2-aa37-86756db62c5a.c8a7b6726323e19e9d8e1369aeae10a66dd43d9cfcfacdd89ad52d1435dfd3c7.png","https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_175212_6a292fcc-46cd-4b62-b741-025aa8aa8f71.27894c0f0549597f09acc5b6e01024fc5a64dc2483f7dcd41716128d063bd7c9.png","https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_175212_15b7b4d0-a497-42b8-9201-5459b986ce36.1d202a798c106a44217c373b210f743e00bff86afe848cb58c39a6e11f04ca75.png","https://d8j0ntlcm91z4.cloudfront.net/user_3EZ9lvTT8coM5caazx5lk4E38tg/hf_20261217_175213_905c70c4-8091-498b-b17d-df0a55941578.8b882f13a016caa0996f16ea52246068164efddcf041586691a3802f7f16812c.png"];
+const PHMAP={bubbles:[0,1],breath:[0],wipe:[1],droplets:[2],motes:[3],ripple:[4],caustics:[5],rhythm:[6],fabric:[7]};
 function photoOf(x){const a=PHMAP[x.sc];if(!a)return null;return PHOTOS[a[hash(x.t)%a.length]]}
 function applyPhoto(sel,x){const box=document.querySelector(sel),u=photoOf(x);if(!box)return;const ph=box.querySelector('.ph');
   box.classList.toggle('hasph',!!u);if(box.closest('#s-select'))document.getElementById('s-select').classList.toggle('photo',!!u);
