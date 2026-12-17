@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>결</title>
+<meta name="claude:search" content="하기 싫은 일 안에 숨어 있는 감각적인 순간을 찾아 주는 모바일 웹 앱. 하기 싫은 일을 입력하면 거품, 물방울, 빛 같은 구체적인 경험을 제안하고, 선택한 경험을 보며 일을 한 뒤 느낌을 짧게 기록한다. 따뜻한 오프화이트 바탕의 미니멀한 에디토리얼 디자인. 생산성 앱이 아닌 마음챙김, 감각 관찰 앱에 가깝다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* 계획: 따뜻한 종이색 바탕, 잉크색 글자, 청회색 포인트 하나. 화면은 한 칼럼, 사진(장면)이 가장 크게. */
+:root{--paper:#F3EFE7;--ink:#1f1d1a;--mute:#857f73;--line:#d8d2c5;--accent:#4f7078;
+--serif:'Noto Serif KR','Nanum Myeongjo',serif;--sans:'Noto Sans KR',-apple-system,'Apple SD Gothic Neo',sans-serif;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:#e9e4d9;color:var(--ink);font-family:var(--sans);font-weight:300}
+body{min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.item:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#app{position:relative;margin:0 auto;max-width:460px;min-height:100vh;min-height:100dvh;background:var(--paper)}
+.screen{display:none;flex-direction:column;min-height:100vh;min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.screen.on{display:flex;animation:fin .6s ease}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+/* 스크롤은 문서(페이지) 자체가 맡는다. 안쪽 스크롤 영역을 만들지 않는다. */
+#s-enter.on,#s-exp.on{position:fixed;top:0;left:0;right:0;margin:0 auto;max-width:460px;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+#s-discover .top,#s-log .top,#s-reflect .top{position:sticky;top:0;z-index:3;background:var(--paper)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pad{padding-left:26px;padding-right:26px}
+.top{display:flex;justify-content:space-between;align-items:center;height:56px;flex:none}
+.back{font-size:14px;color:var(--mute);padding:10px 0;letter-spacing:.02em}
+.mark{font-family:var(--serif);font-size:20px;font-weight:600}
+.cta{display:block;width:100%;background:var(--ink);color:var(--paper);padding:18px;font-size:16px;font-weight:400;letter-spacing:.04em;transition:opacity .3s}
+.cta:active{opacity:.8}
+.ghost{font-size:14px;color:var(--mute);padding:12px 0;border-bottom:1px solid var(--line)}
+canvas{display:block;width:100%;height:100%}
+</style>
+
+<div id="app">
+
+<style>
+#s-home .mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:6vh}
+#s-home h1{font-family:var(--serif);font-weight:300;font-size:clamp(34px,10vw,44px);line-height:1.32;letter-spacing:-.02em;margin-bottom:44px;word-break:keep-all}
+#s-home input{width:100%;font-family:var(--serif);font-size:24px;font-weight:300;background:none;border:0;border-bottom:1px solid var(--ink);padding:10px 0 12px;color:var(--ink);border-radius:0}
+#s-home input::placeholder{color:#b3ac9d}
+#s-home .ex{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:22px}
+#s-home .ex button{font-size:14px;color:var(--mute);padding:6px 0}
+#s-home .ex button:active{color:var(--ink)}
+#s-home .foot{padding:0 26px 24px;display:flex;flex-direction:column;gap:14px;align-items:center}
+#s-home .log{font-size:13px;color:var(--mute);padding:6px}
+@keyframes nudge{0%,100%{transform:translateX(0)}30%{transform:translateX(-5px)}60%{transform:translateX(5px)}}
+.nudge{animation:nudge .35s}
+</style>
+<section class="screen on" id="s-home" aria-label="홈">
+  <div class="top pad"><span class="mark">결</span><span></span></div>
+  <div class="mid pad">
+    <h1>오늘은 무엇을<br>하기 싫나요?</h1>
+    <input id="action" type="text" maxlength="24" placeholder="예) 설거지하기" autocomplete="off" enterkeyhint="go" aria-label="하기 싫은 일">
+    <div class="ex" id="ex"></div>
+  </div>
+  <div class="foot">
+    <button class="cta" id="start">시작하기</button>
+    <button class="log" id="openLog" hidden>지난 기록</button>
+  </div>
+</section>
+
+<style>
+#s-discover .head{padding:4px 26px 34px}
+#s-discover .head small{font-size:12px;letter-spacing:.14em;color:var(--mute)}
+#s-discover .head h2{font-family:var(--serif);font-weight:300;font-size:26px;line-height:1.45;margin-top:10px;letter-spacing:-.02em;word-break:keep-all}
+#s-discover .item{display:block;width:100%;text-align:left;margin-bottom:60px}
+#s-discover .fig{position:relative;width:100%;aspect-ratio:4/5;background:#ddd;overflow:hidden}
+#s-discover .item:nth-child(even) .fig{aspect-ratio:1/1;width:88%;margin-left:12%}
+#s-discover .item:nth-child(3n) .fig{aspect-ratio:5/6}
+#s-discover .n{position:absolute;left:14px;top:12px;font-family:var(--serif);font-size:13px;color:rgba(255,255,255,.95);text-shadow:0 1px 6px rgba(0,0,0,.35)}
+#s-discover .tx{padding:18px 26px 0}
+#s-discover h3{font-family:var(--serif);font-weight:400;font-size:23px;letter-spacing:-.02em;line-height:1.4;word-break:keep-all}
+#s-discover .tx p{margin-top:8px;font-size:15px;line-height:1.7;color:#59544b;word-break:keep-all}
+#s-discover .add{margin:0 26px 56px;padding-top:26px;border-top:1px solid var(--line)}
+#s-discover .add small{font-size:12px;letter-spacing:.14em;color:var(--mute)}
+#s-discover .addp{font-size:14px;color:#59544b;line-height:1.7;margin:8px 0 16px;word-break:keep-all}
+#s-discover .add input{width:100%;background:none;border:0;border-bottom:1px solid var(--ink);font-family:var(--serif);font-size:18px;font-weight:300;padding:10px 0;margin-bottom:14px;color:var(--ink);border-radius:0}
+#s-discover .add input::placeholder{color:#b3ac9d;font-size:15px}
+#s-discover .sc{display:flex;flex-wrap:wrap;gap:6px 6px;margin:6px 0 20px}
+#s-discover .sc button{padding:8px 14px;border:1px solid var(--line);border-radius:99px;font-size:13px;color:#4d483f}
+#s-discover .sc button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#s-discover .end{padding:0 26px 60px;font-size:13px;color:var(--mute);line-height:1.8}
+</style>
+<section class="screen" id="s-discover" aria-label="발견">
+  <div class="top pad"><button class="back" data-back>← 돌아가기</button><span class="mark">결</span></div>
+  <div class="scroll" style="flex:1" id="dscroll">
+    <div class="head"><small>DISCOVER</small><h2 id="dtitle"></h2><button class="ghost" id="viaSense2" style="margin-top:18px">오감으로 직접 찾기 →</button></div>
+    <div id="dlist"></div>
+    <div class="add" id="addbox" hidden>
+      <small>내 순간 더하기</small>
+      <p class="addp">여기 없는 순간이 있다면, 내가 아는 순간을 직접 적어 보세요.</p>
+      <input id="addT" type="text" maxlength="30" placeholder="순간 (예: 문이 열리는 순간)" autocomplete="off" aria-label="내가 아는 순간">
+      <input id="addS" type="text" maxlength="40" placeholder="느껴지는 감각 (선택) 예: 시원한 공기" autocomplete="off" aria-label="느껴지는 감각">
+      <div class="sc" id="addSc"></div>
+      <button class="cta" id="addBtn" type="button">더하기</button>
+    </div>
+    <p class="end">마음이 가는 순간 하나만 고르면 돼요.</p>
+  </div>
+</section>
+
+<style>
+#s-select .fig{flex:none;height:46vh;height:46dvh;min-height:240px;position:relative}
+#s-select .back{position:absolute;left:26px;top:calc(env(safe-area-inset-top) + 14px);z-index:2;color:rgba(255,255,255,.92);text-shadow:0 1px 8px rgba(0,0,0,.3)}
+#s-select .body{flex:1;padding:26px 26px 20px}
+#s-select small{font-size:12px;color:var(--mute);letter-spacing:.06em}
+#s-select h2{font-family:var(--serif);font-weight:400;font-size:30px;letter-spacing:-.03em;margin:8px 0 6px;line-height:1.3}
+#s-select .d{font-size:15px;line-height:1.7;color:#59544b;word-break:keep-all}
+#s-select h4{font-weight:400;font-size:13px;color:var(--mute);margin:26px 0 4px;letter-spacing:.06em}
+#s-select ol{list-style:none}
+#s-select li{display:flex;gap:16px;padding:13px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.6;word-break:keep-all}
+#s-select li i{font-style:normal;font-family:var(--serif);color:var(--accent);flex:none;width:16px}
+#s-select .foot{padding:14px 26px 20px;flex:none;position:sticky;bottom:0;background:var(--paper)}
+</style>
+<section class="screen" id="s-select" aria-label="선택">
+  <div class="fig"><button class="back" data-back>← 다시 고르기</button><canvas id="selCv"></canvas></div>
+  <div class="body">
+    <small id="sd-kicker"></small>
+    <h2 id="sd-title"></h2>
+    <p class="d" id="sd-desc"></p>
+    <h4>오늘의 작은 관찰</h4>
+    <ol id="sd-obs"></ol>
+  </div>
+  <div class="foot"><button class="cta" id="goEnter">이 경험 시작하기</button></div>
+</section>
+
+<style>
+#s-enter{color:#fff}
+#s-enter .bg{position:absolute;inset:0}
+#s-enter .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.05) 30%,rgba(0,0,0,.5))}
+#s-enter .wrap{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;padding:0 30px}
+#s-enter .back{color:rgba(255,255,255,.85);text-align:left}
+#s-enter .txt{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;padding-bottom:36px}
+#s-enter .txt p{font-family:var(--serif);font-weight:300;font-size:22px;line-height:1.65;letter-spacing:-.01em;opacity:0;transform:translateY(8px);transition:opacity 1.6s ease,transform 1.6s ease;word-break:keep-all;text-shadow:0 1px 14px rgba(0,0,0,.25)}
+#s-enter .txt p:first-child{font-size:30px;line-height:1.4}
+#s-enter .txt p.in{opacity:1;transform:none}
+#s-enter .txt p.soft{font-size:16px;opacity:0}
+#s-enter .txt p.soft.in{opacity:.82}
+#s-enter .bar{height:1px;background:rgba(255,255,255,.28);margin-bottom:16px}
+#s-enter .bar i{display:block;height:100%;width:0;background:#fff}
+#s-enter .row{display:flex;justify-content:flex-end;padding-bottom:26px}
+#s-enter .row button{font-size:15px;color:#fff;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.6)}
+</style>
+<section class="screen" id="s-enter" aria-label="진입">
+  <div class="bg"><canvas id="entCv"></canvas></div><div class="shade"></div>
+  <div class="wrap">
+    <div class="top" style="padding:0"><button class="back" data-back>← 돌아가기</button></div>
+    <div class="txt" id="entTxt"></div>
+    <p id="micNote" hidden style="font-size:12px;opacity:.8;margin-bottom:12px;line-height:1.6">말로 답하면 글로 바뀌어 남아요. 소리 파일은 이 앱이 저장하지 않아요.</p>
+    <div class="bar" aria-hidden="true"><i id="entBar"></i></div>
+    <div class="row"><button id="skipEnter">바로 시작</button></div>
+  </div>
+</section>
+
+<style>
+#s-exp{color:#fff}
+#s-exp .bg{position:absolute;inset:0}
+#s-exp .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 28%,rgba(0,0,0,0) 55%,rgba(0,0,0,.5))}
+#s-exp .wrap{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;padding:0 28px}
+#s-exp .ttl{padding-top:22px;font-size:13px;letter-spacing:.08em;opacity:.85}
+#s-exp .q{flex:1;display:flex;align-items:flex-end}
+#s-exp .q p{font-family:var(--serif);font-weight:300;font-size:25px;line-height:1.6;letter-spacing:-.01em;opacity:0;transition:opacity 2.2s ease;word-break:keep-all;text-shadow:0 1px 16px rgba(0,0,0,.28);padding-bottom:34px}
+#s-exp .q p.in{opacity:1}
+#s-exp .row{display:flex;justify-content:space-between;align-items:center;padding-bottom:24px}
+#s-exp .row button{font-size:14px;color:#fff;padding:10px 0;opacity:.9}
+#s-exp .row .end{border-bottom:1px solid rgba(255,255,255,.65)}
+</style>
+<section class="screen" id="s-exp" aria-label="경험">
+  <div class="bg"><canvas id="expCv"></canvas></div><div class="shade"></div>
+  <div class="wrap">
+    <div class="ttl" id="expTitle"></div>
+    <div class="q"><p id="expQ"></p></div>
+    <div class="row"><button id="snd" aria-pressed="false">소리 켜기</button><button id="mic" hidden aria-pressed="false">음성 기록 꺼짐</button><button class="end" id="endExp">경험 끝내기</button></div>
+  </div>
+</section>
+
+<style>
+#s-reflect .scroll{flex:1;padding:6px 26px 0}
+#s-reflect small{font-size:12px;letter-spacing:.14em;color:var(--mute)}
+#s-reflect h2{font-family:var(--serif);font-weight:300;font-size:26px;line-height:1.5;margin:10px 0 6px;letter-spacing:-.02em;word-break:keep-all}
+#s-reflect .sub{font-size:14px;color:var(--mute);line-height:1.7;margin-bottom:26px}
+#s-reflect #sumBox{margin:2px 0 24px;padding:18px 0 4px;border-top:1px solid var(--ink)}
+#s-reflect .sumh{font-family:var(--serif);font-size:19px;margin-bottom:10px}
+#s-reflect #sumList{list-style:none}
+#s-reflect #sumList li{font-family:var(--serif);font-weight:300;font-size:16px;line-height:1.7;padding:6px 0 6px 16px;position:relative;word-break:keep-all;color:#3b372f}
+#s-reflect #sumList li::before{content:'';position:absolute;left:0;top:1.05em;width:6px;height:1px;background:var(--accent)}
+#s-reflect .wait{font-size:14px;color:var(--mute);padding:6px 0 14px}
+#s-reflect .qb{padding:22px 0;border-top:1px solid var(--line)}
+#s-reflect .qb h4{font-family:var(--serif);font-weight:400;font-size:18px;line-height:1.5;margin-bottom:14px;word-break:keep-all}
+#s-reflect .ch{display:flex;flex-wrap:wrap;gap:8px}
+#s-reflect .ch button{padding:10px 16px;border:1px solid var(--line);font-size:14px;color:#4d483f;border-radius:99px;transition:all .2s}
+#s-reflect .ch button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#s-reflect textarea{width:100%;margin-top:14px;min-height:78px;resize:none;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;font-family:var(--serif);font-size:16px;line-height:1.7;color:var(--ink);padding:6px 0;border-radius:0}
+#s-reflect textarea::placeholder{color:#b3ac9d}
+#s-reflect .foot{padding:12px 26px 20px;display:flex;flex-direction:column;gap:6px;flex:none;position:sticky;bottom:0;background:var(--paper)}
+#s-reflect .foot p{font-size:12px;color:var(--mute);text-align:center;margin-top:6px}
+</style>
+<section class="screen" id="s-reflect" aria-label="돌아보기">
+  <div class="top pad"><button class="back" data-back>← 돌아가기</button><span class="mark">결</span></div>
+  <div class="scroll">
+    <small>REFLECT</small>
+    <h2 id="refH">수고했어요.</h2>
+    <div id="sumBox" hidden><div class="sumh">오늘은 이런 것들을 느꼈어요</div><ul id="sumList"></ul></div>
+    <textarea id="note" rows="3" placeholder="느낀 게 있다면 한 줄만 (안 써도 돼요)"></textarea>
+    <div style="height:18px"></div>
+  </div>
+  <div class="foot"><button class="cta" id="saveRef">마치기</button></div>
+</section>
+
+<style>
+#s-done .mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 30px 8vh}
+#s-done h2{font-family:var(--serif);font-weight:300;font-size:34px;line-height:1.5;letter-spacing:-.02em;word-break:keep-all}
+#s-done p{margin-top:18px;font-size:15px;color:var(--mute);line-height:1.8}
+#s-done .foot{padding:0 30px 30px;display:flex;gap:26px}
+</style>
+<section class="screen" id="s-done" aria-label="마침">
+  <div class="top pad"><span class="mark">결</span><span></span></div>
+  <div class="mid"><h2>이제 하던 일로<br>돌아가세요.</h2><p id="doneP">기록을 남겨 두었어요.</p></div>
+  <div class="foot"><button class="ghost" id="again">다른 감각으로</button><button class="ghost" id="toHome">처음으로</button></div>
+</section>
+
+<style>
+#s-sense .wrap,#s-pick .wrap{flex:1;padding:4px 26px 24px;display:flex;flex-direction:column}
+.kk{font-size:12px;letter-spacing:.14em;color:var(--mute)}
+#s-sense h2,#s-pick h2{font-family:var(--serif);font-weight:300;font-size:26px;line-height:1.5;margin:10px 0 26px;letter-spacing:-.02em;word-break:keep-all}
+#senList{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#senList button{position:relative;display:block;width:100%;aspect-ratio:1/1.08;overflow:hidden;text-align:left;background:#cfc8b8;color:#fff;transition:transform .15s}
+#senList button:active{transform:scale(.97)}
+#senList canvas{position:absolute;inset:0;width:100%;height:100%}
+#senList button::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.02) 30%,rgba(0,0,0,.42))}
+#senList .tx{position:absolute;left:10px;right:8px;bottom:9px;z-index:1;display:flex;flex-direction:column;gap:2px;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+#senList b{font-family:var(--serif);font-weight:400;font-size:19px;letter-spacing:-.02em;line-height:1.25;word-break:keep-all}
+#senList span{font-size:10.5px;opacity:.9;line-height:1.35;word-break:keep-all}
+#senList .rnd{background:var(--ink);color:var(--paper)}
+#senList .rnd::after{display:none}
+#senList .rnd .tx{text-shadow:none}
+#senList .tag{position:absolute;right:8px;top:8px;z-index:1;font-size:9.5px;letter-spacing:.04em;padding:2px 6px;border:1px solid rgba(255,255,255,.7);border-radius:99px;text-shadow:none}
+#pickSub{font-size:14px;color:var(--mute);line-height:1.7;margin:-12px 0 20px}
+#chips{display:flex;flex-direction:column}
+#chips button{text-align:left;padding:15px 0;border-top:1px solid var(--line);font-family:var(--serif);font-size:18px;line-height:1.5;color:#3b372f;word-break:keep-all;display:flex;gap:12px}
+#chips button::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;border:1px solid var(--mute);margin-top:.62em}
+#chips button[aria-pressed=true]{color:var(--ink)}
+#chips button[aria-pressed=true]::before{background:var(--accent);border-color:var(--accent)}
+#chips .wait{padding:15px 0;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+#pickOwn{width:100%;margin-top:6px;background:none;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--ink);font-family:var(--serif);font-size:18px;font-weight:300;padding:16px 0 12px;color:var(--ink);border-radius:0}
+#pickOwn::placeholder{color:#b3ac9d;font-size:15px}
+#s-pick .foot{padding:12px 26px 20px;flex:none;position:sticky;bottom:0;background:var(--paper)}
+#goPick:disabled{opacity:.35}
+</style>
+<section class="screen" id="s-sense" aria-label="감각 고르기">
+  <div class="top pad"><button class="back" data-back>← 돌아가기</button><span class="mark">결</span></div>
+  <div class="wrap"><small class="kk">SENSE</small><h2 id="senTitle"></h2><ul id="senList"></ul></div>
+</section>
+<section class="screen" id="s-pick" aria-label="감각 떠올리기">
+  <div class="top pad"><button class="back" data-back>← 감각 다시 고르기</button><span class="mark">결</span></div>
+  <div class="wrap"><small class="kk" id="pickK"></small><h2 id="pickT"></h2><p id="pickSub">떠오르는 걸 하나 고르거나, 직접 적어 보세요.</p>
+    <div id="chips"></div>
+    <button class="ghost" id="reroll" style="align-self:flex-start;margin:0 0 18px" hidden>다른 감각으로 다시 뽑기</button>
+    <input id="pickOwn" type="text" maxlength="30" placeholder="직접 쓰기 (예: 문손잡이의 차가움)" autocomplete="off" aria-label="집중할 감각 직접 쓰기">
+  </div>
+  <div class="foot"><button class="cta" id="goPick" disabled>이 감각으로 시작하기</button></div>
+</section>
+
+<style>
+#s-log .scroll{flex:1;padding:6px 26px 30px}
+#s-log h2{font-family:var(--serif);font-weight:300;font-size:26px;margin-bottom:22px}
+#s-log .r{padding:18px 0;border-top:1px solid var(--line)}
+#s-log .r b{font-family:var(--serif);font-weight:400;font-size:17px;display:block;word-break:keep-all}
+#s-log .r small{font-size:12px;color:var(--mute);display:block;margin:4px 0 8px}
+#s-log .r p{font-size:14px;line-height:1.7;color:#4d483f}
+#s-log .none{font-size:14px;color:var(--mute)}
+</style>
+<section class="screen" id="s-log" aria-label="기록">
+  <div class="top pad"><button class="back" data-back>← 돌아가기</button><span class="mark">결</span></div>
+  <div class="scroll"><h2>지난 기록</h2><div id="logList"></div></div>
+</section>
+
+</div>
+
+<script>
+/* 일반 웹주소용: 브라우저 받아쓰기(사파리·크롬)를 dictation 형태로 감싼다 */
+(function(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const fin=[],sts=[];let rec=null,want=false,lastDone=null;
+  const emit=st=>sts.forEach(f=>f(st));
+  const dict={
+    onPartial(){},onFinal(f){fin.push(f)},onState(f){sts.push(f)},
+    start(){
+      return new Promise((res,rej)=>{
+        want=true;let first=true;
+        const make=()=>{
+          rec=new SR();rec.lang='ko-KR';rec.continuous=true;rec.interimResults=false;
+          rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){const t=e.results[i][0].transcript;fin.forEach(f=>f({text:t}))}};
+          rec.onstart=()=>{if(first){first=false;res()}emit({state:'listening'})};
+          rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;if(first){first=false;rej({code:'not_granted'})}}};
+          rec.onend=()=>{if(want){try{make()}catch(_){want=false;emit({state:'idle',reason:'stopped'})}}else{emit({state:'idle',reason:'stopped'});if(lastDone){lastDone();lastDone=null}}};
+          rec.start();
+        };
+        try{make()}catch(e){want=false;rej({code:'dismissed'})}
+      });
+    },
+    stop(){return new Promise(r=>{if(!rec||!want){r();return}want=false;lastDone=r;try{rec.stop()}catch(_){r()}setTimeout(r,1500)})}
+  };
+  window.claude={use:async n=>(n==='dictation'&&SR)?dict:null};
+})();
+</script>
+<script>
+/* ---------- 경험 데이터 ---------- */
+const DATA=[
+{k:['설거지','그릇','식기','컵'],x:[
+ {t:'거품이 만들어지는 순간',d:'물과 세제가 만나, 작은 구들이 서로 기대어 모이는 모습.',st:'거품의 결',sc:'bubbles',p:['#e8eeea','#c3d4d2','#86a3a8'],
+  o:['거품 알갱이의 크기가 저마다 어떻게 다른지','표면에 어떤 색이 아주 옅게 번지는지','거품이 하나 터지면 옆이 어떻게 움직이는지'],
+  e:['잠시 거품을 바라보세요.','물과 세제가 만나 작은 구가 모이고, 서로 기대는 모습을 관찰해 보세요.'],
+  q:['거품 하나를 골라 끝까지 따라가 볼까요?','가장 큰 거품과 가장 작은 거품은 어디에 있나요?','거품 위에 비친 빛은 어떤 모양인가요?']},
+ {t:'물방울이 흘러내리는 순간',d:'그릇 표면을 따라 구르다, 다른 방울을 만나 하나가 되는 움직임.',st:'물방울의 움직임',sc:'droplets',p:['#dfe6ea','#a9bcc6','#5f7a88'],
+  o:['물방울이 어떤 모양으로 움직이는지','빛을 받으면 어떻게 보이는지','물방울이 서로 만나면 어떻게 변하는지'],
+  e:['잠시 물방울을 바라보세요.','물방울이 표면에 맺히고, 서로 만나고, 흘러내리는 모습을 관찰해 보세요.'],
+  q:['작은 물방울이 서로 만나면 어떻게 될까요?','물방울의 형태가 변하고, 표면을 따라 움직이는 모습을 천천히 관찰해 보세요.','지나간 자리에는 무엇이 남나요?']},
+ {t:'깨끗해지는 순간',d:'손이 지나간 자리와 아직인 자리 사이의 선이 천천히 옮겨 가요.',st:'깨끗해지는 경계',sc:'wipe',p:['#efe9dc','#d8cdb6','#9a8a6c'],
+  o:['손이 지나간 자리와 아직인 자리의 경계','그릇이 빛을 되찾는 속도','마른 표면에서 나는 소리가 어떻게 달라지는지'],
+  e:['그릇의 한쪽만 바라보세요.','더러웠던 표면이 조금씩 맑아지는 경계를 따라가 보세요.'],
+  q:['지금 막 깨끗해진 곳은 어디인가요?','손이 지나간 뒤 표면은 어떻게 반짝이나요?','경계선은 어느 쪽으로 움직이고 있나요?']},
+ {t:'물의 온도를 느끼는 순간',d:'따뜻한 물이 손끝에서 손목으로 번져 가는 느낌.',st:'따뜻한 물',sc:'caustics',p:['#f3e6d4','#e3b98f','#b9794f'],
+  o:['손끝에서 손목까지 온기가 번지는 길','물이 손가락 사이로 지나가는 감촉','손을 뗀 뒤에 남는 온기'],
+  e:['눈을 잠깐 내려 손을 느껴 보세요.','따뜻한 물이 손에 닿는 곳, 그 온도가 번지는 길을 따라가 보세요.'],
+  q:['어느 손가락에서 온기가 가장 먼저 느껴지나요?','물의 온도는 손 어디에서 가장 선명한가요?','물이 흐르는 소리와 온기는 어떻게 이어지나요?']}
+]},
+{k:['청소','정리','쓸','닦','먼지','방','치우'],x:[
+ {t:'먼지가 빛에 떠오르는 순간',d:'평소엔 보이지 않던 것들이 빛줄기 안에서 천천히 떠다녀요.',st:'빛 속의 먼지',sc:'motes',p:['#2c2a27','#6b5f4c','#d9c79d'],
+  o:['빛줄기 안에서 알갱이가 움직이는 방향','어떤 것은 떠오르고 어떤 것은 가라앉는지','내 움직임이 알갱이를 어떻게 흔드는지'],
+  e:['창가의 빛을 찾아보세요.','빛줄기 속에서 떠다니는 아주 작은 것들을 바라보세요.'],
+  q:['가장 느리게 움직이는 알갱이는 어디 있나요?','손을 움직이면 알갱이는 어떻게 따라오나요?','빛이 가장 깊게 들어오는 곳은 어디인가요?']},
+ {t:'쓸고 닦는 손의 리듬',d:'같은 동작이 반복되며 만들어지는 일정한 박자.',st:'손의 박자',sc:'rhythm',p:['#e9e5dc','#cfc8b8','#8d8774'],
+  o:['한 번 쓸고 돌아오는 데 걸리는 시간','팔이 가장 편안한 지점','동작의 박자가 호흡과 맞는 순간'],
+  e:['손의 움직임을 느껴 보세요.','같은 동작이 반복되며 만드는 박자를 가만히 따라가 보세요.'],
+  q:['손은 어느 지점에서 방향을 바꾸나요?','움직임에 어울리는 호흡은 어떤 길이인가요?','팔의 무게는 어디에 실리나요?']},
+ {t:'바닥이 드러나는 순간',d:'가려져 있던 면이 한 칸씩 제 색을 되찾는 과정.',st:'드러나는 바닥',sc:'wipe',p:['#ece8df','#d6d0c2','#a39a86'],
+  o:['치운 자리와 아직인 자리의 색 차이','빛이 바닥에 닿는 방식이 어떻게 바뀌는지','비워진 공간에서 느껴지는 넓이'],
+  e:['치운 자리를 한 번 바라보세요.','가려져 있던 바닥이 제 색을 되찾는 경계를 관찰해 보세요.'],
+  q:['방금 비워진 곳의 질감은 어떤가요?','경계 너머와 이쪽의 공기는 어떻게 다른가요?','가장 먼저 눈에 들어오는 색은 무엇인가요?']},
+ {t:'커튼이 흔들리는 순간',d:'환기를 시키면 천이 숨 쉬듯 부풀었다 가라앉아요.',st:'천을 지나는 바람',sc:'fabric',p:['#f1eee8','#d9dad5','#a7b3b5'],
+  o:['천이 부풀고 가라앉는 간격','빛이 천을 통과하며 만드는 밝기','바람이 피부에 닿는 방향'],
+  e:['창을 열고 잠시 서 보세요.','바람이 천을 밀고 가는 모습을 가만히 바라보세요.'],
+  q:['천은 어느 쪽부터 부풀어 오르나요?','바람은 얼굴의 어느 쪽에 닿나요?','천 너머의 빛은 어떤 밝기인가요?']}
+]},
+{k:['운동','러닝','달리','헬스','요가','스트레칭','걷','산책','줄넘기'],x:[
+ {t:'숨이 오르내리는 순간',d:'들이쉬고 내쉬는 사이, 몸 안쪽이 넓어졌다 좁아져요.',st:'숨의 리듬',sc:'breath',p:['#e8ece6','#bccabf','#7d9a8a'],
+  o:['숨이 들어올 때 몸의 어디가 먼저 움직이는지','내쉬는 숨이 끝나는 지점','동작과 숨이 겹치는 순간'],
+  e:['숨을 한 번 느껴 보세요.','바꾸려 하지 말고, 숨이 오르내리는 길을 지켜보세요.'],
+  q:['지금 숨은 어디까지 들어오나요?','내쉬는 숨은 들이쉬는 숨보다 길까요?','숨과 동작이 맞아떨어진 순간이 있었나요?']},
+ {t:'심장이 박자를 치는 순간',d:'가슴과 손목에서 퍼져 나가는 일정한 파동.',st:'몸 안의 박자',sc:'ripple',p:['#f0e4e0','#d9aaa0','#a45e57'],
+  o:['박동이 가장 선명하게 느껴지는 곳','동작이 빨라질 때 박자가 변하는 방식','멈춘 뒤 박자가 가라앉는 속도'],
+  e:['손을 가슴이나 손목에 얹어 보세요.','조용히 퍼져 나가는 박동의 파동을 느껴 보세요.'],
+  q:['박동은 지금 몸의 어디에서 느껴지나요?','박자는 빨라지고 있나요, 안정되고 있나요?','파동이 닿는 가장 먼 곳은 어디인가요?']},
+ {t:'발이 바닥을 만나는 순간',d:'닿고, 밀고, 떠오르는 일정한 걸음의 박자.',st:'발의 박자',sc:'rhythm',p:['#e5e3dd','#bdb8ab','#85806f'],
+  o:['발바닥 어디가 먼저 닿는지','바닥을 밀고 떠오르는 순간의 가벼움','양쪽 발이 만드는 박자의 간격'],
+  e:['발바닥을 느껴 보세요.','바닥과 만나고 떠나는 박자를 천천히 따라가 보세요.'],
+  q:['발바닥 중 가장 먼저 닿는 곳은 어디인가요?','바닥은 어떤 단단함인가요?','걸음의 박자는 어떤 숫자로 세어지나요?']},
+ {t:'근육이 풀리는 온기',d:'움직임 끝에 천천히 퍼지는 따뜻함과 느슨함.',st:'풀리는 온기',sc:'caustics',p:['#f4e7d6','#e6bf98','#c18556'],
+  o:['따뜻해지는 부위의 순서','힘이 빠질 때 몸이 가라앉는 느낌','땀이 식으며 닿는 공기의 온도'],
+  e:['몸에서 따뜻한 곳을 찾아보세요.','움직임 뒤에 번지는 온기와 느슨함을 가만히 느껴 보세요.'],
+  q:['지금 가장 따뜻한 곳은 어디인가요?','힘이 빠져나가는 곳은 어디부터인가요?','공기가 피부에 닿는 느낌은 어떤가요?']}
+]},
+{k:['공부','숙제','과제','독서','책','시험','필사','레포트','리포트'],x:[
+ {t:'종이에 빛이 닿는 순간',d:'책상 위 종이가 빛을 받아 은은하게 밝아지는 모습.',st:'종이 위의 빛',sc:'motes',p:['#3a3226','#8a7552','#e6d3a3'],
+  o:['종이가 빛을 받는 면과 그늘진 면의 경계','글자 주변의 여백이 가진 밝기','빛이 시간에 따라 움직이는 방향'],
+  e:['펼친 페이지를 바라보세요.','글자가 아닌 종이 위의 빛을 먼저 바라보세요.'],
+  q:['종이에서 가장 밝은 곳은 어디인가요?','글자의 그림자는 어느 쪽으로 누웠나요?','종이 결은 어떤 모양인가요?']},
+ {t:'펜이 지나가는 소리',d:'종이를 스치는 가느다란 소리와 손끝의 저항.',st:'스치는 소리',sc:'rhythm',p:['#e9e7e1','#c8c5bb','#8c897d'],
+  o:['획마다 다르게 나는 소리','손끝에 닿는 종이의 저항','쓰는 속도와 소리의 관계'],
+  e:['귀를 종이 쪽으로 기울여 보세요.','펜이나 손가락이 종이를 스치는 가느다란 소리를 들어 보세요.'],
+  q:['가장 부드러운 소리는 어떤 획에서 났나요?','손끝은 어느 지점에서 멈추려 하나요?','소리가 사라지는 순간은 언제인가요?']},
+ {t:'흩어진 생각이 자리를 찾는 순간',d:'어지럽던 것들이 하나씩 제 자리로 가는 과정.',st:'정리되는 생각',sc:'wipe',p:['#e8ebe9','#cdd6d3','#94a8a4'],
+  o:['머릿속이 가장 조용해지는 짧은 틈','정리된 부분과 아직인 부분의 경계','하나를 이해했을 때 몸에 생기는 작은 반응'],
+  e:['잠시 생각을 흘려보내세요.','흩어진 것들이 제 자리를 찾아 가는 경계를 가만히 보세요.'],
+  q:['지금 가장 조용한 생각은 무엇인가요?','이해가 닿은 순간 몸은 어떻게 반응했나요?','아직 흐린 곳은 어느 쪽인가요?']},
+ {t:'페이지를 넘기는 순간',d:'종이가 공기를 가르며 한 장씩 넘어가는 짧은 순간.',st:'페이지의 결',sc:'fabric',p:['#f1ede4','#ddd5c3','#b8ab90'],
+  o:['종이가 휘어지는 곡선','넘어가는 순간 나는 소리','새 페이지에 처음 닿는 시선'],
+  e:['다음 장을 넘길 준비를 해 보세요.','종이가 휘어지고 넘어가는 곡선을 천천히 관찰해 보세요.'],
+  q:['종이는 어느 모서리부터 일어나나요?','넘어가는 순간 공기는 어떻게 움직이나요?','새 페이지의 첫 줄은 어디에 있나요?']}
+]},
+{k:['빨래','세탁','널','개기','다림','옷','이불'],x:[
+ {t:'물속에서 옷이 풀리는 순간',d:'접혀 있던 천이 물을 만나 천천히 펴져요.',st:'풀리는 천',sc:'ripple',p:['#dce8ee','#9bbccc','#5a86a0'],
+  o:['천이 물에서 펴지는 방향','물결이 퍼지는 모양','손에 닿는 물의 무게감'],
+  e:['물 쪽으로 시선을 내려 보세요.','접혀 있던 천이 물을 만나 천천히 풀리는 모습을 바라보세요.'],
+  q:['천은 어느 쪽부터 펴지나요?','물결은 어디에서 시작해 어디까지 가나요?','젖은 천은 손에 어떤 무게로 닿나요?']},
+ {t:'거품이 천을 지나는 순간',d:'작은 구들이 천의 결 사이를 지나며 색을 바꿔요.',st:'천 사이의 거품',sc:'bubbles',p:['#eef0ee','#cfdad6','#9db4b0'],
+  o:['거품이 천에 닿는 지점','거품이 줄어들며 변하는 색','손 사이에서 터지는 소리'],
+  e:['거품 쪽을 바라보세요.','작은 구들이 천의 결을 지나는 모습을 관찰해 보세요.'],
+  q:['거품은 천의 어느 곳에 가장 오래 남나요?','거품의 색은 시간에 따라 어떻게 변하나요?','손 사이에서 나는 소리는 어떤가요?']},
+ {t:'천의 결이 펴지는 순간',d:'구겨진 면이 손을 따라 반듯하게 놓이는 과정.',st:'펴지는 결',sc:'fabric',p:['#f2efe9','#dcd8cf','#b3aca0'],
+  o:['손바닥 아래에서 주름이 사라지는 순서','실의 방향이 보이는 순간','펴진 면에 닿는 빛의 평평함'],
+  e:['천 위에 손을 올려 보세요.','구겨진 면이 손을 따라 펴지는 순간을 느껴 보세요.'],
+  q:['주름은 어디부터 사라지나요?','천의 결은 어느 방향으로 흐르나요?','손바닥에 닿는 온기는 어떤가요?']},
+ {t:'햇볕이 천에 머무는 순간',d:'널어 둔 빨래 사이로 빛이 지나가며 따뜻하게 번져요.',st:'빨래에 머무는 빛',sc:'motes',p:['#4a3d2b','#b79a62','#f0dba5'],
+  o:['천이 빛을 투과하는 밝기','빨래 사이로 지나는 바람의 방향','천에 남은 물기의 마르는 속도'],
+  e:['빛이 들어오는 쪽을 찾아보세요.','널어 둔 천 사이로 지나는 빛을 천천히 바라보세요.'],
+  q:['천에서 가장 밝은 부분은 어디인가요?','바람은 어느 쪽에서 오나요?','빛이 닿은 곳은 몇 도쯤 따뜻할까요?']}
+]}
+];
+const GENERIC=a=>[
+ {t:'손에 닿는 감촉',d:`${a} 하는 동안 손이 만나는 표면의 결.`,st:'손끝의 결',sc:'fabric',p:['#f1eee8','#dad6cc','#aaa497'],
+  o:['손이 닿는 표면이 차가운지 따뜻한지','표면의 결이 어느 방향으로 나 있는지','손을 뗐을 때 남는 느낌'],
+  e:['손끝에 주의를 모아 보세요.','지금 닿고 있는 것의 온도와 결을 천천히 느껴 보세요.'],
+  q:['지금 손이 만나는 것은 어떤 결인가요?','가장 부드러운 곳은 어디인가요?','손을 떼면 어떤 느낌이 남나요?']},
+ {t:'숨이 오르내리는 순간',d:`${a} 사이사이 몸 안쪽이 넓어졌다 좁아지는 움직임.`,st:'숨의 리듬',sc:'breath',p:['#e8ece6','#bccabf','#7d9a8a'],
+  o:['숨이 들어올 때 몸의 어디가 움직이는지','내쉬는 숨이 끝나는 지점','동작과 숨이 겹치는 순간'],
+  e:['숨을 한 번 느껴 보세요.','바꾸려 하지 말고, 숨이 오르내리는 길을 지켜보세요.'],
+  q:['지금 숨은 어디까지 들어오나요?','내쉬는 숨은 어디에서 끝나나요?','숨과 동작이 맞은 순간이 있었나요?']},
+ {t:'빛이 머무는 자리',d:`${a} 하는 곳에 들어와 있는 빛의 방향과 밝기.`,st:'머무는 빛',sc:'motes',p:['#2f2c28','#7a6a52','#e0cc9c'],
+  o:['빛이 들어오는 방향','빛이 닿은 곳과 그늘의 경계','공기 중에 떠 있는 작은 것들'],
+  e:['빛이 들어오는 쪽을 찾아보세요.','빛이 닿은 곳과 닿지 않은 곳의 경계를 바라보세요.'],
+  q:['가장 밝은 곳은 어디인가요?','그림자의 가장자리는 어떤 모양인가요?','빛은 조금 전보다 어디로 옮겨 갔나요?']},
+ {t:'주변에서 들리는 소리',d:`${a} 중에 배경으로 깔려 있던 작은 소리들.`,st:'겹쳐 있는 소리',sc:'ripple',p:['#e4e8ea','#b5c4cb','#738a96'],
+  o:['가장 멀리서 들리는 소리','가장 가까이서 나는 소리','소리와 소리 사이의 짧은 고요'],
+  e:['눈을 잠깐 쉬게 해 보세요.','가장 먼 소리에서 가장 가까운 소리까지 천천히 들어 보세요.'],
+  q:['지금 가장 먼 소리는 무엇인가요?','가장 가까운 소리는 어떤가요?','소리 사이의 고요는 얼마나 긴가요?']}
+];
+function plan(a){
+  const s=a.replace(/\s/g,'');
+  for(const g of DATA){ if(g.k.some(k=>s.includes(k))) return g.x; }
+  return null;
+}
+/* 예시 데이터에 없는 행동은 Claude에게 그 행동의 실제 순간을 묻는다. 안 되면 기본 세트. */
+let SAMPLE=null;
+try{if(window.claude&&claude.use)claude.use('sample').then(s=>{SAMPLE=s}).catch(()=>{})}catch(e){}
+const PAL={bubbles:['#e8eeea','#c3d4d2','#86a3a8'],droplets:['#dfe6ea','#a9bcc6','#5f7a88'],wipe:['#efe9dc','#d8cdb6','#9a8a6c'],caustics:['#f3e6d4','#e3b98f','#b9794f'],motes:['#2c2a27','#6b5f4c','#d9c79d'],rhythm:['#e9e5dc','#cfc8b8','#8d8774'],ripple:['#dce8ee','#9bbccc','#5a86a0'],fabric:['#f1eee8','#d9dad5','#a7b3b5'],breath:['#e8ece6','#bccabf','#7d9a8a']};
+async function planAI(a){
+  if(!SAMPLE)return null;
+  const prompt=`너는 "결"이라는 앱의 경험 설계자야. 사용자가 하기 싫다고 적은 일은 "${a}" 이야.
+이 일을 실제로 할 때 몸과 눈, 귀, 손에 일어나는 구체적인 순간 4가지를 찾아줘. 그 일의 처음부터 끝까지 시간 순서나 장소가 서로 다른 순간이면 좋아. 예를 들어 "도서관 가기"라면 가는 길의 발걸음, 문이 열리며 공기가 바뀌는 순간, 서가 사이의 고요, 책등을 손끝으로 훑는 감촉처럼, 그 일을 하는 사람이 정말 만나게 되는 장면이어야 해. "손의 감촉", "숨", "빛", "소리" 같은 일반 분류는 쓰지 마.
+동기부여나 생산성 이야기는 하지 마. 의학적 주장도 하지 마. 위험한 행동을 권하지 마. 말투는 차분하고 감각적인 한국어로, 짧게.
+각 순간마다 이 JSON 필드를 채워서, JSON 배열 하나만 출력해:
+t: 순간의 제목 (예: "문이 열리며 공기가 바뀌는 순간")
+d: 한 문장 설명 (30자 안팎)
+st: 선택 화면용 짧은 제목 (8자 안팎)
+o: 오늘의 작은 관찰 3개 (각각 "~하는지", "~어떻게 보이는지" 같은 관찰 문장)
+e: 진입 안내 2문장 (첫 문장은 "잠시 ~을 바라보세요." 같은 한 줄, 둘째 문장은 무엇을 관찰할지)
+q: 경험 중 천천히 띄울 질문 3개
+sc: 아래 중 이 순간과 가장 닮은 화면 하나. 4개가 가능한 한 서로 달라야 해.
+  bubbles(거품, 물), droplets(물방울, 유리), wipe(깨끗해짐, 경계), caustics(따뜻함, 물빛), motes(빛, 먼지, 공기), rhythm(반복, 걸음, 손동작), ripple(소리, 파동), fabric(천, 종이, 바람결), breath(숨, 고요)`;
+  try{
+    const r=await SAMPLE.json(prompt,{modelTier:'default',cache:false});
+    const arr=Array.isArray(r)?r:(r&&r.items)||[];
+    const out=arr.slice(0,4).map(x=>({t:String(x.t||'').slice(0,40),d:String(x.d||'').slice(0,80),st:String(x.st||x.t||'').slice(0,20),sc:PAL[x.sc]?x.sc:'motes',
+      o:(x.o||[]).slice(0,3).map(String),e:(x.e||[]).slice(0,2).map(String),q:(x.q||[]).slice(0,3).map(String)}));
+    if(out.length<2||out.some(x=>!x.t||x.o.length<2||x.e.length<2||x.q.length<1))return null;
+    out.forEach(x=>{x.p=PAL[x.sc]});return out;
+  }catch(e){return null}
+}
+
+/* ---------- 장면(절차적 매크로 이미지) ---------- */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function hex(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function lum(h){const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255}
+function bgGrad(c,w,h,p){const g=c.createLinearGradient(0,0,w*.3,h);g.addColorStop(0,p[0]);g.addColorStop(.55,p[1]);g.addColorStop(1,p[2]);c.fillStyle=g;c.fillRect(0,0,w,h)}
+
+const SC={
+bubbles(seed){const r=rng(seed),L=[];for(let i=0;i<80;i++){L.push({x:r(),y:r(),r:.012+Math.pow(r(),2.6)*.17,hue:150+r()*180,ph:r()*6.28,sp:.2+r()*.5})}L.sort((a,b)=>a.r-b.r);
+ return(c,w,h,t,p)=>{bgGrad(c,w,h,p);const m=Math.min(w,h);
+  for(const b of L){const R=b.r*m*(1+.025*Math.sin(t*b.sp+b.ph)),x=b.x*w+Math.sin(t*.15+b.ph)*m*.01,y=b.y*h+Math.cos(t*.12+b.ph)*m*.01;
+   const g=c.createRadialGradient(x,y,R*.2,x,y,R);g.addColorStop(0,'rgba(255,255,255,.04)');g.addColorStop(.75,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,.42)');
+   c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,6.283);c.fill();
+   c.lineWidth=Math.max(1,R*.05);c.strokeStyle=`hsla(${b.hue},70%,78%,.45)`;c.beginPath();c.arc(x,y,R*.97,.2,4.2);c.stroke();
+   c.strokeStyle=`hsla(${(b.hue+90)%360},70%,80%,.32)`;c.beginPath();c.arc(x,y,R*.97,3.3,6.1);c.stroke();
+   c.fillStyle='rgba(255,255,255,.8)';c.beginPath();c.ellipse(x-R*.36,y-R*.4,R*.2,R*.1,-.7,0,6.283);c.fill();
+   c.fillStyle='rgba(255,255,255,.28)';c.beginPath();c.ellipse(x+R*.38,y+R*.45,R*.12,R*.06,-.7,0,6.283);c.fill();}}},
+droplets(seed){const r=rng(seed),B=[],D=[],S=[];for(let i=0;i<9;i++)B.push({x:r(),y:r(),r:.08+r()*.18,a:.08+r()*.18});
+ for(let i=0;i<60;i++)D.push({x:r(),y:r(),r:.006+Math.pow(r(),2)*.04});
+ for(let i=0;i<5;i++)S.push({x:.12+r()*.76,r:.016+r()*.016,v:.02+r()*.025,o:r()});
+ const drop=(c,x,y,R,tall)=>{c.fillStyle='rgba(25,45,60,.2)';c.beginPath();c.ellipse(x+R*.14,y+R*.2,R,R*tall,0,0,6.283);c.fill();
+  const g=c.createRadialGradient(x-R*.2,y-R*.3,R*.05,x,y,R);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.7,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,.4)');
+  c.fillStyle=g;c.beginPath();c.ellipse(x,y,R,R*tall,0,0,6.283);c.fill();
+  c.fillStyle='rgba(255,255,255,.9)';c.beginPath();c.ellipse(x-R*.36,y-R*.4*tall,R*.22,R*.12,-.6,0,6.283);c.fill();};
+ return(c,w,h,t,p)=>{bgGrad(c,w,h,p);const m=Math.min(w,h);
+  for(const b of B){const g=c.createRadialGradient(b.x*w,b.y*h,0,b.x*w,b.y*h,b.r*m*1.6);g.addColorStop(0,`rgba(255,255,255,${b.a})`);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}
+  for(const d of D)drop(c,d.x*w,d.y*h,d.r*m*1.6,1.12);
+  for(const s of S){const yy=((t*s.v+s.o)%1.25-.15)*h,R=s.r*m*1.7,x=s.x*w+Math.sin(yy*.01+s.o*9)*R*.5;
+   const tr=c.createLinearGradient(0,yy-h*.35,0,yy);tr.addColorStop(0,'rgba(255,255,255,0)');tr.addColorStop(1,'rgba(255,255,255,.3)');c.fillStyle=tr;c.fillRect(x-R*.28,yy-h*.35,R*.56,h*.35);
+   drop(c,x,yy,R,1.35);}}},
+wipe(seed){const r=rng(seed),S=[];for(let i=0;i<420;i++)S.push({x:r(),y:r(),r:.002+Math.pow(r(),3)*.03,a:.08+r()*.3});
+ return(c,w,h,t,p)=>{bgGrad(c,w,h,p);const pr=.5+.5*Math.sin(t*.32),xb=w*(.12+.76*pr),sl=.28;
+  const sh=c.createLinearGradient(0,0,w,h);sh.addColorStop(.2,'rgba(255,255,255,0)');sh.addColorStop(.38,'rgba(255,255,255,.35)');sh.addColorStop(.46,'rgba(255,255,255,0)');sh.addColorStop(.7,'rgba(255,255,255,.18)');sh.addColorStop(.76,'rgba(255,255,255,0)');c.fillStyle=sh;c.fillRect(0,0,w,h);
+  c.save();c.beginPath();c.moveTo(xb-h*sl/2,0);c.lineTo(w,0);c.lineTo(w,h);c.lineTo(xb+h*sl/2,h);c.closePath();c.clip();
+  c.fillStyle='rgba(88,64,36,.26)';c.fillRect(0,0,w,h);const m=Math.min(w,h);
+  for(const s of S){c.fillStyle=`rgba(70,48,26,${s.a})`;c.beginPath();c.arc(s.x*w,s.y*h,s.r*m,0,6.283);c.fill()}c.restore();
+  const g=c.createLinearGradient(xb-14,0,xb+14,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');
+  c.save();c.translate(xb,h/2);c.transform(1,0,-sl,1,0,0);c.translate(-xb,-h/2);c.fillStyle=g;c.fillRect(xb-14,-20,28,h+40);c.restore();}},
+caustics(seed){const r=rng(seed),L=[];for(let i=0;i<22;i++)L.push({y:r(),a:.02+r()*.05,f:2+r()*5,s:.2+r()*.5,ph:r()*6.28,f2:5+r()*9,a2:.01+r()*.025,lw:1+r()*5,al:.06+r()*.14});
+ return(c,w,h,t,p)=>{bgGrad(c,w,h,p);c.globalCompositeOperation='lighter';c.lineCap='round';
+  for(const l of L){c.lineWidth=l.lw*(w/400);c.strokeStyle=`rgba(255,244,222,${l.al})`;c.beginPath();
+   for(let x=-10;x<=w+10;x+=8){const y=h*l.y+Math.sin(x/w*l.f*3.14+t*l.s+l.ph)*h*l.a+Math.sin(x/w*l.f2*3.14-t*l.s*1.3)*h*l.a2;x<0?c.moveTo(x,y):c.lineTo(x,y)}c.stroke();}
+  const g=c.createRadialGradient(w*.7,h*.25,0,w*.7,h*.25,w*.7);g.addColorStop(0,'rgba(255,240,210,.28)');g.addColorStop(1,'rgba(255,240,210,0)');c.fillStyle=g;c.fillRect(0,0,w,h);c.globalCompositeOperation='source-over';}},
+motes(seed){const r=rng(seed),P=[];for(let i=0;i<110;i++)P.push({x:r(),y:r(),r:.8+Math.pow(r(),2)*3.2,vx:(r()-.5)*.012,vy:(r()-.35)*.014,ph:r()*6.28});
+ return(c,w,h,t,p)=>{bgGrad(c,w,h,p);c.globalCompositeOperation='lighter';
+  const cx=w*.88,cx2=w*.1;const g=c.createLinearGradient(w,0,0,h);g.addColorStop(0,hex(p[2],.5));g.addColorStop(.7,hex(p[2],.08));g.addColorStop(1,hex(p[2],0));
+  c.fillStyle=g;c.beginPath();c.moveTo(w*.55,0);c.lineTo(w*1.05,0);c.lineTo(w*.45,h);c.lineTo(-w*.25,h);c.closePath();c.fill();
+  for(const q of P){const x=(((q.x+q.vx*t)%1)+1)%1*w,y=(((q.y+q.vy*t)%1)+1)%1*h;const lc=w*(.8-.55*y/h),d=Math.abs(x-lc)/(w*.3),a=Math.max(0,1-d)*.85+.12;
+   const tw=.7+.3*Math.sin(t*.8+q.ph);c.shadowColor=hex(p[2],.9);c.shadowBlur=q.r*3;c.fillStyle=hex('#fff6dc',a*tw);c.beginPath();c.arc(x,y,q.r*(w/400),0,6.283);c.fill();}
+  c.shadowBlur=0;c.globalCompositeOperation='source-over';}},
+rhythm(seed){return(c,w,h,t,p)=>{bgGrad(c,w,h,p);const n=11,m=Math.min(w,h);
+  for(let i=0;i<n;i++){const x=w*(.09+.82*i/(n-1)),y=h*.5+Math.sin(t*1.05-i*.52)*h*.26,R=m*.052;
+   c.fillStyle='rgba(30,25,15,.12)';c.beginPath();c.ellipse(x+R*.35,h*.5+Math.sin(t*1.05-i*.52)*h*.26+R*1.7,R*.9,R*.28,0,0,6.283);c.fill();
+   const g=c.createRadialGradient(x-R*.35,y-R*.4,R*.1,x,y,R);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.55,hex(p[0],.9));g.addColorStop(1,hex(p[2],.95));c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,6.283);c.fill();}}},
+ripple(seed){const r=rng(seed),C=[];for(let i=0;i<3;i++)C.push({x:.2+r()*.6,y:.25+r()*.5,ph:r(),sp:.12+r()*.07});
+ return(c,w,h,t,p)=>{bgGrad(c,w,h,p);const m=Math.max(w,h);
+  for(const o of C){for(let k=0;k<3;k++){const a=((t*o.sp+o.ph+k/3)%1),R=a*m*.8,al=Math.pow(1-a,2);
+   c.lineWidth=2+a*9;c.strokeStyle=`rgba(255,255,255,${al*.42})`;c.beginPath();c.arc(o.x*w,o.y*h,R,0,6.283);c.stroke();
+   c.lineWidth=1.2;c.strokeStyle=`rgba(0,0,0,${al*.1})`;c.beginPath();c.arc(o.x*w,o.y*h,R*.965,0,6.283);c.stroke();}}}},
+fabric(seed){return(c,w,h,t,p)=>{bgGrad(c,w,h,p);const s=Math.max(5,w/60);
+  for(let j=0;j*s<h+s;j++){const sh=Math.sin(j*s*.012+t*.4)*s*.9+Math.sin(j*s*.03-t*.25)*s*.4;
+   for(let i=-1;i*s<w+s;i++){const x=i*s+sh,y=j*s,hz=(i+j)%2===0;
+    const fold=.5+.5*Math.sin(i*s*.018+j*s*.006+t*.3);
+    c.fillStyle=hz?`rgba(255,255,255,${.1+fold*.14})`:`rgba(20,15,10,${.04+(1-fold)*.07})`;
+    hz?c.fillRect(x,y+s*.18,s*.96,s*.64):c.fillRect(x+s*.18,y,s*.64,s*.96);}}
+  const g=c.createRadialGradient(w*(.3+.2*Math.sin(t*.15)),h*.3,0,w*.4,h*.4,w*.9);g.addColorStop(0,'rgba(255,250,235,.3)');g.addColorStop(1,'rgba(255,250,235,0)');c.fillStyle=g;c.fillRect(0,0,w,h);}},
+breath(seed){return(c,w,h,t,p)=>{bgGrad(c,w,h,p);const s=.5-.5*Math.cos(t*6.283/8),m=Math.min(w,h);
+  for(let k=5;k>=0;k--){const R=m*(.14+.2*s)*(1+k*.3);c.fillStyle=`rgba(255,255,255,${.05+.015*(5-k)})`;c.beginPath();c.arc(w/2,h*.46,R,0,6.283);c.fill()}
+  const R=m*(.12+.17*s),g=c.createRadialGradient(w/2-R*.2,h*.46-R*.25,R*.1,w/2,h*.46,R);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(1,hex(p[2],.55));c.fillStyle=g;c.beginPath();c.arc(w/2,h*.46,R,0,6.283);c.fill();}}
+};
+
+/* ---------- 장면 관리 ---------- */
+const scenes=new Set();
+function mount(owner,canvas,exp,animate){
+  const draw=SC[exp.sc](hash(exp.t));
+  const o={owner,canvas,animate,t0:performance.now()-4000,draw,exp};
+  o.size=()=>{const dpr=Math.min(window.devicePixelRatio||1,animate?1.5:2),r=canvas.getBoundingClientRect();
+    if(!r.width||!r.height)return false;canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);o.w=r.width;o.h=r.height;o.dpr=dpr;return true};
+  o.paint=(t)=>{if(!o.w&&!o.size())return;const c=canvas.getContext('2d');c.setTransform(o.dpr,0,0,o.dpr,0,0);draw(c,o.w,o.h,t,exp.p)};
+  o.size();o.paint(4);scenes.add(o);return o;
+}
+function unmount(owner){for(const o of [...scenes])if(o.owner===owner)scenes.delete(o)}
+function loop(now){for(const o of scenes)if(o.animate)o.paint((now-o.t0)/1000);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+let rz=null;
+addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{for(const o of scenes){const r=o.canvas.getBoundingClientRect();
+  if(Math.abs(r.width-(o.w||0))<2&&Math.abs(r.height-(o.h||0))<2)continue;o.size();o.paint(o.animate?(performance.now()-o.t0)/1000:4)}},250)});
+
+/* ---------- 소리 ---------- */
+let AC=null,snd=null;
+function soundOn(kind){
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();
+   const n=AC.sampleRate*3,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let l=0;
+   for(let i=0;i<n;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=kind==='water'?w*.5:l*3.2}
+   const s=AC.createBufferSource();s.buffer=b;s.loop=true;const f=AC.createBiquadFilter(),g=AC.createGain();g.gain.value=0;
+   if(kind==='water'){f.type='bandpass';f.frequency.value=1100;f.Q.value=.6}else{f.type='lowpass';f.frequency.value=700}
+   const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.23;lg.gain.value=kind==='water'?.05:.03;lfo.connect(lg);lg.connect(g.gain);
+   s.connect(f);f.connect(g);g.connect(AC.destination);s.start();lfo.start();g.gain.linearRampToValueAtTime(kind==='water'?.1:.16,AC.currentTime+2);
+   snd={s,g,lfo};return true}catch(e){return false}
+}
+function soundOff(){if(!snd)return;try{const{s,g,lfo}=snd;g.gain.cancelScheduledValues(AC.currentTime);g.gain.linearRampToValueAtTime(0,AC.currentTime+.6);setTimeout(()=>{try{s.stop();lfo.stop()}catch(e){}},700)}catch(e){}snd=null}
+
+/* ---------- 상태·저장 ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let store=[];try{store=JSON.parse(localStorage.getItem('gyeol_log')||'[]')}catch(e){}
+function persist(){try{localStorage.setItem('gyeol_log',JSON.stringify(store))}catch(e){}}
+const S={action:'',list:[],exp:null,ans:{},note:''};
+let stack=['home'],cur='home',timers=[];
+function clearTimers(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]}
+
+/* ---------- 이동 ---------- */
+function go(name,back){
+  if(name===cur)return;
+  clearTimers();unmount(cur);
+  if(cur==='exp'){soundOff();releaseWake()}
+  if((cur==='enter'||cur==='exp')&&name!=='enter'&&name!=='exp')stopListen();
+  if(!back)stack.push(name);
+  document.getElementById('s-'+cur).classList.remove('on');
+  cur=name;const el=document.getElementById('s-'+name);el.classList.add('on');window.scrollTo(0,0);
+  ({home:enterHome,discover:buildDiscover,select:buildSelect,enter:buildEnter,exp:buildExp,reflect:buildReflect,log:buildLog,done:buildDone,sense:buildSense,pick:buildPick})[name]();
+}
+function back(){if(stack.length>1){stack.pop();go(stack[stack.length-1],true)}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))back()});
+
+/* HOME */
+const EX=['설거지하기','방 청소하기','운동하기','공부하기','빨래하기'];
+$('#ex').innerHTML=EX.map(x=>`<button type="button">${x}</button>`).join('');
+$('#ex').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#action').value=b.textContent;$('#action').focus()}});
+function enterHome(){$('#openLog').hidden=!store.length;if(store.length)$('#openLog').textContent=`지난 기록 ${store.length}`}
+function begin(){const v=$('#action').value.trim();if(!v){const i=$('#action');i.classList.remove('nudge');void i.offsetWidth;i.classList.add('nudge');i.focus();return}
+  S.action=v;S.exp=null;stack=['home'];go('sense')}
+function openDiscover(){
+  const v=S.action;S.exp=null;
+  const pre=plan(v);
+  if(pre){S.list=withCustom(pre);S.loading=false;go('discover');return}
+  S.list=[];S.loading=true;go('discover');
+  const mine=v;
+  planAI(v).then(r=>{if(S.action!==mine)return;S.list=withCustom(r||GENERIC(v));S.loading=false;if(cur==='discover')buildDiscover()});
+}
+$('#start').onclick=begin;$('#action').addEventListener('keydown',e=>{if(e.key==='Enter')begin()});
+$('#openLog').onclick=()=>go('log');
+enterHome();
+
+
+/* 오감 길: 행동 -> 감각 고르기 -> 떠올리기 -> 선택(SELECT)으로 합류 */
+const SENSES=[['시각','보이는 것','motes'],['청각','들리는 것','ripple'],['촉각','닿는 것','fabric'],['후각','맡아지는 것','breath'],['미각','입안에 남는 것','caustics'],['직감','느낌으로 아는 것','droplets'],['몸','몸 안과 자세와 힘','rhythm'],['몰입·시간','시간이 흐르는 느낌','wipe']];
+const SEED={시각:['빛이 닿은 곳과 그늘의 경계','색이 가장 짙은 곳','움직이는 것의 모양','멀리 있는 것의 크기'],
+ 청각:['가장 멀리서 나는 소리','내 발소리나 손이 내는 소리','소리와 소리 사이의 고요','공기가 움직이는 소리'],
+ 촉각:['손에 닿는 표면의 온도','옷이 피부에 스치는 느낌','발바닥이 바닥을 만나는 느낌','손에 실리는 무게'],
+ 후각:['공기에서 나는 냄새','가까이 갈수록 달라지는 냄새','내 손이나 옷의 냄새','냄새가 옅어지는 순간'],
+ 미각:['입안에 남아 있는 맛','침이 고이는 순간','혀끝에 닿는 온도','마신 뒤에 남는 여운'],
+ 직감:['왠지 끌리는 쪽','이유 없이 편하거나 불편한 느낌','다음에 뭘 할지 먼저 아는 순간','말이 되기 전의 느낌'],
+ 몸:['숨이 느려지는 순간','어깨와 턱에서 힘이 빠지는 느낌','심장이 뛰는 속도','자세가 굳거나 풀리는 순간'],
+ '몰입·시간':['시간이 갑자기 지나간 느낌','손이 알아서 움직이는 박자','주변이 멀어지는 순간','한 가지만 남는 느낌']};
+const P={sense:null,picked:''};
+function needAction(){const v=$('#action').value.trim()||S.action;if(!v){go('home');const i=$('#action');i.classList.remove('nudge');void i.offsetWidth;i.classList.add('nudge');i.focus();return false}S.action=v;return true}
+$('#viaSense2').onclick=()=>go('sense');
+function buildSense(){
+  $('#senTitle').innerHTML=`‘${esc(S.action)}’ 하는 동안<br>어떤 감각에 집중해 볼까요?`;
+  $('#senList').innerHTML=SENSES.map(([n,d],i)=>`<li><button type="button" data-i="${i}" aria-label="${n}"><canvas></canvas>${i>=5?'<span class="tag">오감 밖</span>':''}<div class="tx"><b>${n}</b><span>${d}</span></div></button></li>`).join('')+`<li><button type="button" class="rnd" data-i="r" aria-label="랜덤"><div class="tx"><b>랜덤</b><span>오늘은 맡길게요</span></div></button></li>`;
+  requestAnimationFrame(()=>document.querySelectorAll('#senList canvas').forEach((c,i)=>{const sc=SENSES[i][2];mount('sense',c,{sc,p:PAL[sc],t:SENSES[i][0]},false)}));
+}
+function rollSense(){let i;do{i=Math.floor(Math.random()*SENSES.length)}while(P.sense&&SENSES[i]===P.sense&&SENSES.length>1);return SENSES[i]}
+$('#senList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.i==='r'){P.rand=true;P.sense=rollSense()}else{P.rand=false;P.sense=SENSES[+b.dataset.i]}startListen();startFromSense()});
+/* 감각을 고르면 바로 진입(ENTER) 화면으로 */
+const GUIDE={시각:['눈이 머무는 곳을 따라가 보세요. 빛과 그늘, 색이 변하는 자리를 가만히 바라보세요.',['지금 가장 밝은 곳은 어디인가요?','시선이 저절로 가는 곳은 어디인가요?','조금 전과 달라진 것이 있나요?']],
+ 청각:['가장 먼 소리에서 가장 가까운 소리까지 천천히 들어 보세요.',['가장 먼 소리는 무엇인가요?','가장 가까운 소리는 어떤가요?','소리와 소리 사이의 고요는 얼마나 긴가요?']],
+ 촉각:['손과 피부에 닿는 것의 온도와 결, 무게를 느껴 보세요.',['지금 손이 만나는 것은 어떤 결인가요?','가장 차갑거나 따뜻한 곳은 어디인가요?','손을 떼면 어떤 느낌이 남나요?']],
+ 후각:['공기에 섞인 냄새를 천천히 맡아 보세요. 찾으려 하지 않아도 괜찮아요.',['지금 공기에서 어떤 냄새가 나나요?','숨을 들이쉴 때와 내쉴 때 냄새가 다른가요?','냄새가 옅어지는 순간이 있나요?']],
+ 미각:['입안에 남아 있는 맛과 혀끝의 온도를 느껴 보세요.',['입안에 남아 있는 맛은 어떤가요?','혀끝에 닿는 온도는 어떤가요?','침이 고이는 순간이 있나요?']],
+ 직감:['이유를 찾지 말고, 몸이 먼저 끌리는 쪽을 느껴 보세요.',['지금 왠지 끌리는 쪽은 어디인가요?','이유 없이 편하거나 불편한 곳이 있나요?','말이 되기 전의 느낌은 어떤 모양인가요?']],
+ 몸:['숨과 어깨, 손의 힘, 심장의 박동을 차례로 느껴 보세요.',['지금 숨은 어디까지 들어오나요?','힘이 들어간 곳과 빠진 곳은 어디인가요?','심장은 어떤 속도로 뛰고 있나요?']],
+ '몰입·시간':['시간이 흐르는 속도를 재지 말고, 지금 한 가지에만 머물러 보세요.',['지금 시간은 빠르게 가나요, 느리게 가나요?','주변이 멀어지는 순간이 있었나요?','손이 알아서 움직이는 박자가 느껴지나요?']]};
+function startFromSense(){
+  const [n,,sc]=P.sense,g=GUIDE[n];
+  S.exp={t:`${S.action} · ${n}`,d:`${S.action} 하는 동안 ${n}에 집중하기`,st:n,sc,p:PAL[sc],mine:true,
+    o:[],e:[P.rand?`오늘의 감각은 ${n}이에요.`:`잠시 ${n}에 주의를 모아 보세요.`,g[0]],q:g[1]};
+  R.says=[];S.summary=null;
+  go('enter')}
+
+async function suggest(a,sn){
+  if(!SAMPLE)return null;
+  try{const r=await SAMPLE.json(`"${a}"을(를) 하는 동안 실제로 만날 수 있는 ${sn} 경험 6가지를 찾아줘. (직감, 몸 안의 감각과 자세, 몰입과 시간이 흐르는 느낌처럼 오감 밖의 감각이면 그 뜻에 맞게 풀어줘.) 그 일의 처음부터 끝까지 서로 다른 순간에서 골라줘. 각각 20자 안팎의 짧은 명사구로, 구체적인 장면이어야 해. 동기부여나 의학적 이야기는 하지 마. 문자열 6개의 JSON 배열 하나만 출력해.`,{modelTier:'quick',cache:false});
+    const arr=(Array.isArray(r)?r:(r&&r.items)||[]).map(x=>String(x).trim()).filter(Boolean).slice(0,6);return arr.length>=3?arr:null}catch(e){return null}
+}
+function buildPick(){
+  const [n,d]=P.sense;P.picked='';$('#pickOwn').value='';$('#goPick').disabled=true;
+  $('#pickK').textContent=P.rand?`${S.action} · 오늘의 감각`:`${S.action} · ${n}`;
+  $('#pickT').innerHTML=P.rand?`오늘의 감각은 <span style="color:var(--accent)">${n}</span>이에요.<br>‘${esc(S.action)}’ 하는 동안 만날 수 있는 ${n}`:`‘${esc(S.action)}’ 하는 동안<br>만날 수 있는 ${n}`;
+  $('#reroll').hidden=!P.rand;
+  $('#chips').innerHTML='<div class="wait">떠올리는 중이에요…</div>';
+  const mine=S.action+n;
+  suggest(S.action,n).then(r=>{if(cur!=='pick'||S.action+P.sense[0]!==mine)return;fillChips(r||SEED[n])});
+}
+function fillChips(l){$('#chips').innerHTML=l.map(t=>`<button type="button" aria-pressed="false">${esc(t)}</button>`).join('')}
+function syncPick(){$('#goPick').disabled=!(P.picked||$('#pickOwn').value.trim())}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));P.picked=b.textContent;$('#pickOwn').value='';syncPick()});
+$('#reroll').onclick=()=>{P.sense=rollSense();buildPick()};
+$('#pickOwn').addEventListener('input',()=>{if($('#pickOwn').value.trim()){P.picked='';document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-pressed','false'))}syncPick()});
+$('#goPick').onclick=()=>{
+  const v=$('#pickOwn').value.trim()||P.picked;if(!v)return;const [n,,sc]=P.sense;
+  S.exp={t:v,d:`${S.action} 하는 동안 ${n}에 집중하기`,st:v.slice(0,14),sc,p:PAL[sc],mine:true,
+    o:[`${v} : 어디에서 가장 선명한지`,'그것이 조금씩 어떻게 변하는지','지나간 뒤에 남는 것'],
+    e:[`잠시 ${n}에 주의를 모아 보세요.`,`${v}, 바꾸려 하지 말고 그대로 지켜보세요.`],
+    q:[`“${v}” 지금 어디에서 느껴지나요?`,'조금 전과 달라진 점이 있나요?','이 느낌에 이름을 붙인다면 무엇일까요?']};
+  go('select')};
+
+/* DISCOVER */
+let custom={};try{custom=JSON.parse(localStorage.getItem('gyeol_custom')||'{}')}catch(e){}
+function withCustom(l){return l.concat((custom[S.action]||[]))}
+const ADDSC=[['빛','motes'],['물','droplets'],['소리','ripple'],['숨','breath'],['결','fabric'],['걸음·손','rhythm']];
+let addSc='motes';
+$('#addSc').innerHTML=ADDSC.map(([n,k])=>`<button type="button" data-k="${k}" aria-pressed="${k===addSc}">${n}</button>`).join('');
+$('#addSc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;addSc=b.dataset.k;document.querySelectorAll('#addSc button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+$('#addBtn').onclick=()=>{
+  const v=$('#addT').value.trim(),s=$('#addS').value.trim();
+  if(!v){const i=$('#addT');i.classList.remove('nudge');void i.offsetWidth;i.classList.add('nudge');i.focus();return}
+  const x={t:v,d:s||'내가 직접 찾은 순간.',st:v.slice(0,14),sc:addSc,p:PAL[addSc],mine:true,
+    o:[s?`${s} : 어디에서 가장 선명한지`:`${v} 중 가장 먼저 느껴지는 것`,'그것이 조금씩 어떻게 변하는지','지나간 뒤에 남는 것'],
+    e:[`잠시 ${v}에 주의를 모아 보세요.`,s?`${s}, 그 느낌을 바꾸려 하지 말고 지켜보세요.`:'바꾸려 하지 말고 느껴지는 대로 지켜보세요.'],
+    q:[s?`“${s}” 그 느낌은 지금 어디에 있나요?`:`${v}에서 가장 선명한 것은 무엇인가요?`,'조금 전과 달라진 점이 있나요?','이 느낌에 이름을 붙인다면 무엇일까요?']};
+  (custom[S.action]=custom[S.action]||[]).push(x);try{localStorage.setItem('gyeol_custom',JSON.stringify(custom))}catch(e){}
+  S.list.push(x);$('#addT').value='';$('#addS').value='';buildDiscover();
+  requestAnimationFrame(()=>{const it=document.querySelectorAll('#dlist .item');if(it.length)it[it.length-1].scrollIntoView({block:'center',behavior:'smooth'})});
+};
+function buildDiscover(){
+  unmount('discover');$('#addbox').hidden=S.loading;
+  if(S.loading){$('#dtitle').innerHTML=`‘${esc(S.action)}’ 안에 숨어 있는<br>순간을 찾고 있어요…`;$('#dlist').innerHTML='';return}
+  $('#dtitle').innerHTML=`‘${esc(S.action)}’ 안에<br>이런 순간이 숨어 있어요`;
+  $('#dlist').innerHTML=S.list.map((x,i)=>`<button class="item" data-i="${i}"><div class="fig"><canvas></canvas><span class="n">${String(i+1).padStart(2,'0')}</span></div><div class="tx"><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p></div></button>`).join('');
+  
+  requestAnimationFrame(()=>{document.querySelectorAll('#dlist .item').forEach((b,i)=>mount('discover',b.querySelector('canvas'),S.list[i],false))});
+}
+$('#dlist').addEventListener('click',e=>{const b=e.target.closest('.item');if(b){S.exp=S.list[+b.dataset.i];go('select')}});
+
+/* SELECT */
+function buildSelect(){const x=S.exp;
+  $('#sd-kicker').textContent=x.t;$('#sd-title').textContent=x.st;$('#sd-desc').textContent=x.d;
+  $('#sd-obs').innerHTML=x.o.map((t,i)=>`<li><i>${i+1}</i><span>${esc(t)}</span></li>`).join('');
+  
+  requestAnimationFrame(()=>mount('select',$('#selCv'),x,true));
+}
+$('#goEnter').onclick=()=>go('enter');
+
+/* ENTER */
+function buildEnter(){const x=S.exp;
+  $('#entTxt').innerHTML=[x.e[0],x.e[1],'특별한 것을 찾으려고 하지 않아도 괜찮아요.'].map((t,i)=>`<p class="${i===2?'soft':''}">${esc(t)}</p>`).join('');
+  const bar=$('#entBar');bar.style.transition='none';bar.style.width='0';
+  requestAnimationFrame(()=>{mount('enter',$('#entCv'),x,true);
+    bar.style.transition='width 13s linear';bar.style.width='100%';
+    [...document.querySelectorAll('#entTxt p')].forEach((p,i)=>timers.push(setTimeout(()=>p.classList.add('in'),500+i*3200)));
+    timers.push(setTimeout(()=>go('exp'),13500));});
+}
+$('#skipEnter').onclick=()=>go('exp');
+
+/* 음성 기록: 말한 대답을 글로 받아 적는다 (지원되는 브라우저에서만) */
+let DICT=null,listening=false,micDenied=false;
+const R={says:[]};
+try{if(window.claude&&claude.use)claude.use('dictation').then(d=>{if(!d)return;DICT=d;
+  d.onFinal(({text})=>{const t=(text||'').trim();if(!t||(cur!=='enter'&&cur!=='exp'))return;const q=cur==='exp'?$('#expQ').textContent:'';R.says.push({q,t})});
+  d.onState(({state})=>{listening=state==='listening';syncMic()});
+  syncMic()}).catch(()=>{})}catch(e){}
+function syncMic(){
+  const b=$('#mic');if(!b)return;b.hidden=!DICT||micDenied;
+  b.textContent=listening?'음성 기록 중':'음성 기록 꺼짐';b.setAttribute('aria-pressed',String(listening));
+  $('#micNote').hidden=!(DICT&&!micDenied)}
+function startListen(){if(!DICT||micDenied||listening)return;
+  try{DICT.start().catch(e=>{const m=String((e&&(e.code||e.message))||e);if(m.includes('not_granted')){micDenied=true;syncMic()}})}catch(e){}}
+async function stopListen(){if(!DICT||!listening)return;try{await DICT.stop()}catch(e){}}
+$('#mic').onclick=()=>{if(listening)stopListen();else startListen()};
+
+async function summarize(){
+  const says=R.says.slice();if(!says.length)return null;
+  const fb=says.map(x=>x.t).slice(0,6);
+  if(!SAMPLE)return fb;
+  try{
+    const lines=says.map(x=>(x.q?`질문: ${x.q}\n`:'')+`대답: ${x.t}`).join('\n\n');
+    const r=await SAMPLE.json(`사용자는 "${S.action}"을(를) 하면서 "${P.sense?P.sense[0]:''}" 감각에 집중하고, 질문에 말로 답했어. 아래는 그 대답을 받아 적은 글이야.\n\n${lines}\n\n사용자가 말한 내용만 모아서 "오늘은 이런 것들을 느꼈어요" 아래에 들어갈 짧은 문장 2~4개로 정리해줘. 사용자의 표현을 최대한 그대로 쓰고, 해석, 조언, 평가, 새로운 내용은 더하지 마. 각 문장은 한국어로 한 줄. 문자열 배열 JSON 하나만 출력해.`,{modelTier:'quick',cache:false});
+    const arr=(Array.isArray(r)?r:(r&&r.items)||[]).map(x=>String(x).trim()).filter(Boolean).slice(0,4);
+    return arr.length?arr:fb}catch(e){return fb}
+}
+
+/* EXPERIENCE */
+let wake=null;
+async function holdWake(){try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+function releaseWake(){try{wake&&wake.release();wake=null}catch(e){}}
+function buildExp(){const x=S.exp;
+  $('#expTitle').textContent=x.t;$('#snd').textContent='소리 켜기';$('#snd').setAttribute('aria-pressed','false');
+  const q=$('#expQ');q.classList.remove('in');let i=0;
+  requestAnimationFrame(()=>mount('exp',$('#expCv'),x,true));
+  const show=()=>{q.classList.remove('in');setTimeout(()=>{q.textContent=x.q[i%x.q.length];i++;q.classList.add('in')},450)};
+  timers.push(setTimeout(()=>{q.textContent=x.q[0];i=1;q.classList.add('in')},1200));
+  timers.push(setInterval(show,3000));
+  holdWake();
+}
+$('#snd').onclick=()=>{const b=$('#snd');
+  if(snd){soundOff();b.textContent='소리 켜기';b.setAttribute('aria-pressed','false')}
+  else{const k=['bubbles','droplets','caustics','ripple'].includes(S.exp.sc)?'water':'soft';if(soundOn(k)){b.textContent='소리 끄기';b.setAttribute('aria-pressed','true')}}};
+$('#endExp').onclick=async()=>{await stopListen();go('reflect')};
+
+/* REFLECT */
+const RQ=[
+ {id:'less',q:'이전보다 행동이 덜 지루했나요?',o:['덜 지루했어요','비슷했어요','잘 모르겠어요']},
+ {id:'found',q:'새롭게 발견한 것이 있었나요?',o:['있었어요','조금요','없었어요'],note:true},
+ {id:'again',q:'다시 경험하고 싶은 감각이었나요?',o:['또 해보고 싶어요','한 번이면 충분해요','모르겠어요']}
+];
+function buildReflect(){S.ans={};S.note='';$('#note').value='';
+  const box=$('#sumBox');
+  if(R.says.length){box.hidden=false;$('#refH').textContent='오늘 느낀 것';$('#sumList').innerHTML='<div class="wait">말한 내용을 정리하고 있어요…</div>';
+    summarize().then(r=>{if(cur!=='reflect')return;S.summary=r;$('#sumList').innerHTML=(r||[]).map(t=>`<li>${esc(t)}</li>`).join('')})}
+  else{box.hidden=true;$('#refH').textContent='수고했어요.'}
+}
+$('#saveRef').onclick=()=>{const n=$('#note');
+  store.unshift({at:Date.now(),action:S.action,exp:S.exp.t,ans:S.ans,note:n?n.value.trim():'',summary:S.summary||[],spoken:R.says.map(x=>x.t)});store=store.slice(0,200);persist();
+  stack=['home'];go('done')};
+
+/* DONE */
+function buildDone(){$('#doneP').textContent='기록을 이 기기에 남겨 두었어요. 어떤 답이든 그대로 괜찮아요.'}
+$('#again').onclick=()=>{stack=['home'];go('sense')};
+$('#toHome').onclick=()=>{stack=['home'];$('#action').value='';go('home')};
+
+/* LOG */
+function buildLog(){const d=new Date();
+  $('#logList').innerHTML=store.length?store.map(r=>{const t=new Date(r.at);
+    const a=Object.values(r.ans||{}).join(' · ');
+    return `<div class="r"><b>${esc(r.exp)}</b><small>${t.getMonth()+1}월 ${t.getDate()}일 · ${esc(r.action)}</small>${(r.summary&&r.summary.length)?`<p style="margin-bottom:6px">${r.summary.map(esc).join('<br>')}</p>`:''}${a?`<p>${esc(a)}</p>`:''}${r.note?`<p style="margin-top:6px;font-family:var(--serif)">${esc(r.note)}</p>`:''}</div>`}).join(''):'<p class="none">아직 남긴 기록이 없어요.</p>';
+}
+</script>
