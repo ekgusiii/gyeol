@@ -59,12 +59,11 @@ canvas{display:block;width:100%;height:100%}
     <div class="orbs" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><span class="oc a">N°01<br>SIGHT</span><span class="oc b">N°02<br>SOUND</span><span class="oc c">N°03<br>TOUCH</span></div>
     <p class="eb">01 / 04 &nbsp;기록</p>
     <h1>오늘은 무엇을<br>하기 싫나요?</h1>
-    <input id="action" type="text" maxlength="24" placeholder="예) 설거지하기" autocomplete="off" enterkeyhint="go" aria-label="하기 싫은 일">
+    <div class="inrow"><input id="action" type="text" maxlength="24" placeholder="예) 설거지하기" autocomplete="off" enterkeyhint="go" aria-label="하기 싫은 일"><button type="button" id="goArrow" aria-label="다음 단계로" tabindex="-1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="sh" d="M4 12h15"/><path class="hd" d="M13 6l6 6-6 6"/></svg></button></div>
     <div class="ex" id="ex"></div>
-    <button type="button" class="nowLink" id="nowGo">또는 · 그냥 지금 이 순간</button>
   </div>
   <div class="foot">
-    <button class="cta" id="start">시작하기</button>
+    <button class="cta" id="start">그냥 시작하기</button>
     <button class="log" id="openLog" hidden>지난 기록</button>
   </div>
 </section>
@@ -308,7 +307,19 @@ body[data-s=exp] #prog em{opacity:0}#s-exp #ivBtn svg{display:block;transition:t
 
 
 <style>
-.nowLink{margin-top:26px;align-self:flex-start;font:400 11px var(--mono);letter-spacing:.12em;color:#8a8a87;padding:8px 0;border-bottom:1px solid #b9b9b5}
+.inrow{position:relative}
+#s-home .inrow input{padding-right:58px}
+#goArrow{position:absolute;right:0;bottom:7px;width:44px;height:44px;border-radius:50%;background:#111;color:#f3f3f1;display:flex;align-items:center;justify-content:center;
+  opacity:0;transform:translateX(-14px) scale(.6);pointer-events:none;transition:opacity .35s ease,transform .55s cubic-bezier(.2,1.2,.3,1)}
+#goArrow.on{opacity:1;transform:none;pointer-events:auto}
+#goArrow:active{transform:scale(.92);transition-duration:.12s}
+#goArrow .sh{stroke-dasharray:15;stroke-dashoffset:15}
+#goArrow .hd{opacity:0;transform:translateX(-4px)}
+#goArrow.on .sh{stroke-dashoffset:0;transition:stroke-dashoffset .45s .18s ease}
+#goArrow.on .hd{opacity:1;transform:none;transition:opacity .25s .4s,transform .35s .4s cubic-bezier(.2,1.2,.3,1)}
+@keyframes arrowNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+#goArrow.on.idle svg{animation:arrowNudge 2.4s ease-in-out 1.2s infinite}
+@media(prefers-reduced-motion:reduce){#goArrow,#goArrow *{transition:none!important;animation:none!important}}
 .gear{margin-left:auto;font:400 11px var(--mono);letter-spacing:.1em;color:#8a8a87;padding:8px 0 8px 14px}
 #s-set .setrow{padding:28px 0 0}
 #s-set .setl{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin-bottom:18px}
@@ -850,12 +861,13 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))back()}
 /* HOME */
 const EX=['설거지하기','방 청소하기','운동하기','공부하기','빨래하기'];
 $('#ex').innerHTML=EX.map(x=>`<button type="button">${x}</button>`).join('');
-$('#ex').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#action').value=b.textContent;$('#action').focus()}});
+function syncGo(){const on=!!$('#action').value.trim(),a=$('#goArrow');a.classList.toggle('on',on);a.tabIndex=on?0:-1;a.classList.remove('idle');if(on)setTimeout(()=>a.classList.add('idle'),900)}
+$('#ex').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#action').value=b.textContent;$('#action').focus();syncGo()}});
+$('#action').addEventListener('input',()=>{const a=$('#goArrow'),was=a.classList.contains('on'),on=!!$('#action').value.trim();if(on!==was)syncGo()});
 function enterHome(){requestAnimationFrame(()=>document.querySelectorAll('.orbs canvas').forEach((c,i)=>{const sc=['motes','ripple','fabric'][i];mount('home',c,{sc,p:PAL[sc],t:''},true)}));$('#openLog').hidden=!store.length;if(store.length)$('#openLog').textContent=`지난 기록 ${store.length}`}
 function begin(){const v=$('#action').value.trim();if(!v)return startNow();
   S.now=false;S.action=v;S.exp=null;stack=['home'];go('sense')}
 function startNow(){S.now=true;S.action='지금 이 순간';S.exp=null;stack=['home'];go('sense')}
-$('#nowGo').onclick=startNow;
 function openDiscover(){
   const v=S.action;S.exp=null;
   const pre=plan(v);
@@ -864,7 +876,7 @@ function openDiscover(){
   const mine=v;
   planAI(v).then(r=>{if(S.action!==mine)return;S.list=withCustom(r||GENERIC(v));S.loading=false;if(cur==='discover')buildDiscover()});
 }
-$('#start').onclick=begin;$('#action').addEventListener('keydown',e=>{if(e.key==='Enter')begin()});
+$('#start').onclick=startNow;$('#goArrow').onclick=begin;$('#action').addEventListener('keydown',e=>{if(e.key==='Enter'&&$('#action').value.trim())begin()});
 $('#openLog').onclick=()=>go('log');
 let IV=10;try{const v=parseInt(localStorage.getItem('gyeol_iv'));if(v>=5&&v<=20)IV=v}catch(e){}
 let expRestart=null;
@@ -1132,7 +1144,7 @@ $('#saveRef').onclick=()=>{const n=$('#note');
 /* DONE */
 function buildDone(){$('#doneP').textContent='남긴 게 있든 없든 괜찮아요.'}
 $('#again').onclick=()=>{stack=['home'];go('sense')};
-$('#toHome').onclick=()=>{stack=['home'];$('#action').value='';go('home')};
+$('#toHome').onclick=()=>{stack=['home'];$('#action').value='';syncGo();go('home')};
 
 /* LOG */
 function buildLog(){const d=new Date();
