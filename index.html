@@ -1075,18 +1075,28 @@ $('#mic').onclick=()=>{if(listening)stopListen();else startListen()};
 let voiceOn=false,speaking=false,resumeMic=false,VOICES=[],voiceName='';
 try{voiceName=localStorage.getItem('gyeol_voice')||''}catch(e){}
 const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
-function loadVoices(){if(!TTS)return;VOICES=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));
+const GOOD=/enhanced|premium|고급|프리미엄|siri|neural|natural/i;
+function loadVoices(){if(!TTS)return;
+  VOICES=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)).sort((a,b)=>(GOOD.test(b.name)-GOOD.test(a.name))||a.name.localeCompare(b.name));
   const sel=$('#voiceSel');sel.disabled=!VOICES.length;
-  sel.innerHTML=VOICES.length?VOICES.map(v=>`<option value="${esc(v.name)}"${v.name===voiceName?' selected':''}>${esc(v.name)}</option>`).join(''):'<option>기본 음성</option>';
-  if(VOICES.length&&!VOICES.some(v=>v.name===voiceName)){voiceName=VOICES[0].name}}
+  if(VOICES.length&&!VOICES.some(v=>v.name===voiceName))voiceName=VOICES[0].name; /* 저장된 게 없으면 가장 자연스러운(고급) 음성부터 */
+  sel.innerHTML=VOICES.length?VOICES.map(v=>`<option value="${esc(v.name)}"${v.name===voiceName?' selected':''}>${esc(v.name)}${GOOD.test(v.name)?' ★':''}</option>`).join(''):'<option>기본 음성</option>'}
 if(TTS){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 function pickVoice(){return VOICES.find(v=>v.name===voiceName)||VOICES[0]||null}
+let speakTok=0;
+/* 쉼표·마침표마다 끊어 읽어서 숨 쉬듯 말하게 한다 */
 function speakLine(t){if(!TTS||!voiceOn||!t)return;
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';const v=pickVoice();if(v)u.voice=v;u.rate=.85;u.pitch=1;
-  u.onstart=()=>{speaking=true;if(listening){resumeMic=true;stopListen()}};
-  u.onend=u.onerror=()=>{speaking=false;if(resumeMic&&voiceOn&&cur==='exp'){resumeMic=false;setTimeout(startListen,500)}};
-  speechSynthesis.speak(u)}
-function stopVoice(){voiceOn=false;speaking=false;resumeMic=false;try{if(TTS)speechSynthesis.cancel()}catch(e){}}
+  speechSynthesis.cancel();const tok=++speakTok,v=pickVoice();
+  const parts=t.split(/(?<=[,.])\s*/).map(x=>x.trim()).filter(Boolean);let k=0;
+  const done=()=>{speaking=false;if(resumeMic&&voiceOn&&cur==='exp'){resumeMic=false;setTimeout(startListen,500)}};
+  const next=()=>{if(tok!==speakTok||!voiceOn)return;
+    if(k>=parts.length){done();return}
+    const p=parts[k++],u=new SpeechSynthesisUtterance(p);u.lang='ko-KR';if(v)u.voice=v;u.rate=.78;u.pitch=.95;u.volume=1;
+    u.onstart=()=>{if(!speaking){speaking=true;if(listening){resumeMic=true;stopListen()}}};
+    u.onend=()=>setTimeout(next,/,$/.test(p)?320:0);u.onerror=()=>{if(tok===speakTok)done()};
+    speechSynthesis.speak(u)};
+  next()}
+function stopVoice(){speakTok++;voiceOn=false;speaking=false;resumeMic=false;try{if(TTS)speechSynthesis.cancel()}catch(e){}}
 $('#voiceSel').onchange=e=>{voiceName=e.target.value;try{localStorage.setItem('gyeol_voice',voiceName)}catch(_){}
   if(TTS){const was=voiceOn;voiceOn=true;speakLine('이 목소리로 안내할게요.');voiceOn=was}};
 
