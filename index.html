@@ -1019,15 +1019,20 @@ function buildExp(){const x=S.exp;applyPhoto('#s-exp .bg',x);
   $('#expTitle').textContent=x.t;$('#snd').textContent='소리 켜기';$('#snd').setAttribute('aria-pressed','false');
   const q=$('#expQ');q.classList.remove('in');let i=0;
   requestAnimationFrame(()=>mount('exp',$('#expCv'),x,true));
-  const mid=x.q.slice(3);let bag=[],last=x.q[x.q.length-1];
+  const shuf=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+  const SK='gyeol_seen_'+(x.st||'');let seen=[];try{seen=JSON.parse(localStorage.getItem(SK)||'[]')}catch(e){}
+  const mark=t=>{if(!seen.includes(t)){seen.push(t);seen=seen.slice(-80);try{localStorage.setItem(SK,JSON.stringify(seen))}catch(e){}}};
+  /* 순서의 흐름(자세→하나씩→전체)은 유지하되, 5문장 묶음 안에서는 지난번에 안 본 문장을 먼저 */
+  const head=x.q.slice(0,3),rest=x.q.slice(3);let seq=head.slice();
+  for(let g=0;g<rest.length;g+=5){const grp=rest.slice(g,g+5);seq=seq.concat(shuf(grp.filter(t=>!seen.includes(t))),shuf(grp.filter(t=>seen.includes(t))))}
+  let bag=[],last=seq[seq.length-1];
   const nextLine=()=>{
-    if(i<x.q.length)return x.q[i];
-    if(!bag.length){bag=mid.slice();for(let k=bag.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[bag[k],bag[j]]=[bag[j],bag[k]]}
-      if(bag[bag.length-1]===last)bag.reverse()}
+    if(i<seq.length)return seq[i];
+    if(!bag.length){bag=shuf(seq.slice(3));if(bag[bag.length-1]===last)bag.reverse()}
     last=bag.pop();return last};
-  const show=()=>{q.classList.remove('in');setTimeout(()=>{q.textContent=nextLine();i++;q.classList.add('in')},2200)};
-  timers.push(setTimeout(()=>{q.textContent=x.q[0];i=1;q.classList.add('in')},1200));
-  timers.push(setInterval(show,13800));
+  const show=()=>{q.classList.remove('in');setTimeout(()=>{const t=nextLine();q.textContent=t;mark(t);i++;q.classList.add('in')},2200)};
+  timers.push(setTimeout(()=>{q.textContent=seq[0];mark(seq[0]);i=1;q.classList.add('in')},1200));
+  timers.push(setInterval(show,20000));
   holdWake();
 }
 $('#snd').onclick=()=>{const b=$('#snd');
