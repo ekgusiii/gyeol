@@ -179,7 +179,7 @@ canvas{display:block;width:100%;height:100%}
 #s-exp .ivl b{font-family:var(--serif);font-weight:300;font-size:18px;color:#fff}
 #s-exp #ivRange2{width:100%;accent-color:#fff;height:28px}
 #s-exp .ivm{display:flex;justify-content:space-between;font:400 10px var(--mono);color:rgba(255,255,255,.6)}
-#s-exp #ivBtn[aria-pressed=true]{border-bottom:1px solid rgba(255,255,255,.65)}
+#s-exp #ivBtn{display:flex;align-items:center}#s-exp #ivBtn svg{display:block;transition:transform .5s ease}#s-exp #ivBtn[aria-pressed=true] svg{transform:rotate(60deg)}
 #s-exp #memoBtn[aria-pressed=true]{border-bottom:1px solid rgba(255,255,255,.65)}
 #s-exp .row .end{border-bottom:1px solid rgba(255,255,255,.65)}
 </style>
@@ -189,8 +189,8 @@ canvas{display:block;width:100%;height:100%}
     <div class="ttl" id="expTitle"></div>
     <div class="q"><p id="expQ"></p></div>
     <div id="memoBox" hidden><textarea id="memoTxt" rows="2" maxlength="300" placeholder="느낀 감각을 적어 둬요 (안 써도 돼요)"></textarea></div>
-    <div id="ivBox" hidden><div class="ivl"><span>문구 간격</span><b id="ivVal2">10초</b></div><input type="range" id="ivRange2" min="5" max="20" step="1" value="10" aria-label="안내 문구 간격"><div class="ivm"><span>5초</span><span>20초</span></div></div>
-    <div class="row"><button id="snd" aria-pressed="false">소리 켜기</button><button id="mic" hidden aria-pressed="false">음성 기록 꺼짐</button><button id="memoBtn" aria-pressed="false">메모</button><button id="ivBtn" aria-pressed="false">간격</button><button class="end" id="endExp">경험 끝내기</button></div>
+    <div id="ivBox" hidden><div class="ivl"><span>안내 문구 간격</span><b id="ivVal2">10초</b></div><input type="range" id="ivRange2" min="5" max="20" step="1" value="10" aria-label="안내 문구 간격"><div class="ivm"><span>5초</span><span>20초</span></div></div>
+    <div class="row"><button id="snd" aria-pressed="false">소리 켜기</button><button id="mic" hidden aria-pressed="false">음성 기록 꺼짐</button><button id="memoBtn" aria-pressed="false">메모</button><button id="ivBtn" aria-pressed="false" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="end" id="endExp">경험 끝내기</button></div>
   </div>
 </section>
 
