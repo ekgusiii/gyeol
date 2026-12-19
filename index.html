@@ -191,8 +191,9 @@ body[data-s=exp] #prog em{opacity:0}#s-exp #ivBtn svg{display:block;transition:t
     <div class="ttl" id="expTitle"></div>
     <div class="q"><p id="expQ"></p></div>
     <div id="memoBox" hidden><textarea id="memoTxt" rows="2" maxlength="300" placeholder="느낀 감각을 적어 둬요 (안 써도 돼요)"></textarea></div>
-    <div id="ivBox" hidden><div class="ivl"><span>안내 문구 간격</span><b id="ivVal2">10초</b></div><input type="range" id="ivRange2" min="5" max="20" step="1" value="10" aria-label="안내 문구 간격"><div class="ivm"><span>5초</span><span>20초</span></div></div>
-    <div class="row"><button id="snd" aria-pressed="false">소리 켜기</button><button id="mic" hidden aria-pressed="false">음성 기록 꺼짐</button><button id="memoBtn" aria-pressed="false">메모</button><button class="end" id="endExp">경험 끝내기</button></div>
+    <div id="ivBox" hidden><div class="ivl"><span>안내 문구 간격</span><b id="ivVal2">10초</b></div><input type="range" id="ivRange2" min="5" max="20" step="1" value="10" aria-label="안내 문구 간격"><div class="ivm"><span>5초</span><span>20초</span></div>
+    <div class="vc"><label for="voiceSel">안내 음성</label><select id="voiceSel" aria-label="안내 음성"></select></div></div>
+    <div class="row"><button id="snd" aria-pressed="false">안내 듣기</button><button id="mic" hidden aria-pressed="false">음성 기록 꺼짐</button><button id="memoBtn" aria-pressed="false">메모</button><button class="end" id="endExp">경험 끝내기</button></div>
   </div>
 </section>
 
@@ -848,7 +849,7 @@ setProg('home');
 function go(name,back){
   if(name===cur)return;
   clearTimers();unmount(cur);
-  if(cur==='exp'){soundOff();releaseWake()}
+  if(cur==='exp'){soundOff();stopVoice();releaseWake()}
   if((cur==='enter'||cur==='exp')&&name!=='enter'&&name!=='exp')stopListen();
   if(!back)stack.push(name);
   document.getElementById('s-'+cur).classList.remove('on');
@@ -1070,7 +1071,7 @@ $('#skipEnter').onclick=()=>go('exp');
 let DICT=null,listening=false,micDenied=false;
 const R={says:[]};
 try{if(window.claude&&claude.use)claude.use('dictation').then(d=>{if(!d)return;DICT=d;
-  d.onFinal(({text})=>{const t=(text||'').trim();if(!t||(cur!=='enter'&&cur!=='exp'))return;const q=cur==='exp'?$('#expQ').textContent:'';R.says.push({q,t})});
+  d.onFinal(({text})=>{const t=(text||'').trim();if(!t||speaking||(cur!=='enter'&&cur!=='exp'))return;const q=cur==='exp'?$('#expQ').textContent:'';R.says.push({q,t})});
   d.onState(({state})=>{listening=state==='listening';syncMic()});
   syncMic()}).catch(()=>{})}catch(e){}
 function syncMic(){
@@ -1081,6 +1082,26 @@ function startListen(){if(!DICT||micDenied||listening)return;
   try{DICT.start().catch(e=>{const m=String((e&&(e.code||e.message))||e);if(m.includes('not_granted')){micDenied=true;syncMic()}})}catch(e){}}
 async function stopListen(){if(!DICT||!listening)return;try{await DICT.stop()}catch(e){}}
 $('#mic').onclick=()=>{if(listening)stopListen();else startListen()};
+
+/* ===== 음성 안내: 화면에 나오는 안내 문구를 읽어 준다 (기기에 있는 한국어 음성 사용) ===== */
+let voiceOn=false,speaking=false,resumeMic=false,VOICES=[],voiceName='';
+try{voiceName=localStorage.getItem('gyeol_voice')||''}catch(e){}
+const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+function loadVoices(){if(!TTS)return;VOICES=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));
+  const sel=$('#voiceSel');sel.disabled=!VOICES.length;
+  sel.innerHTML=VOICES.length?VOICES.map(v=>`<option value="${esc(v.name)}"${v.name===voiceName?' selected':''}>${esc(v.name)}</option>`).join(''):'<option>기본 음성</option>';
+  if(VOICES.length&&!VOICES.some(v=>v.name===voiceName)){voiceName=VOICES[0].name}}
+if(TTS){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function pickVoice(){return VOICES.find(v=>v.name===voiceName)||VOICES[0]||null}
+function speakLine(t){if(!TTS||!voiceOn||!t)return;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';const v=pickVoice();if(v)u.voice=v;u.rate=.85;u.pitch=1;
+  u.onstart=()=>{speaking=true;if(listening){resumeMic=true;stopListen()}};
+  u.onend=u.onerror=()=>{speaking=false;if(resumeMic&&voiceOn&&cur==='exp'){resumeMic=false;setTimeout(startListen,500)}};
+  speechSynthesis.speak(u)}
+function stopVoice(){voiceOn=false;speaking=false;resumeMic=false;try{if(TTS)speechSynthesis.cancel()}catch(e){}}
+$('#voiceSel').onchange=e=>{voiceName=e.target.value;try{localStorage.setItem('gyeol_voice',voiceName)}catch(_){}
+  if(TTS){const was=voiceOn;voiceOn=true;speakLine('이 목소리로 안내할게요.');voiceOn=was}};
+
 
 async function summarize(){
   const says=R.says.slice();if(!says.length)return null;
@@ -1099,20 +1120,22 @@ async function holdWake(){try{if(navigator.wakeLock)wake=await navigator.wakeLoc
 function releaseWake(){try{wake&&wake.release();wake=null}catch(e){}}
 function buildExp(){const x=S.exp;applyPhoto('#s-exp .bg',x);
   $('#memoTxt').value=S.memo||'';$('#memoBox').hidden=true;$('#memoBtn').setAttribute('aria-pressed','false');
-  $('#expTitle').textContent=x.t;$('#snd').textContent='소리 켜기';$('#snd').setAttribute('aria-pressed','false');
+  $('#expTitle').textContent=x.t;stopVoice();$('#snd').textContent='안내 듣기';$('#snd').setAttribute('aria-pressed','false');
   const q=$('#expQ');q.classList.remove('in');
   requestAnimationFrame(()=>mount('exp',$('#expCv'),x,true));
   const gen=guideStream(x.st,x.q,x.now);
-  const show=()=>{q.classList.remove('in');timers.push(setTimeout(()=>{q.textContent=gen.next();q.classList.add('in')},2200))};
-  timers.push(setTimeout(()=>{q.textContent=gen.next();q.classList.add('in')},1200));
+  const show=()=>{q.classList.remove('in');timers.push(setTimeout(()=>{const t=gen.next();q.textContent=t;q.classList.add('in');speakLine(t)},2200))};
+  timers.push(setTimeout(()=>{const t=gen.next();q.textContent=t;q.classList.add('in');speakLine(t)},1200));
   let tick=setInterval(show,IV*1000);timers.push(tick);
   expRestart=()=>{clearInterval(tick);tick=setInterval(show,IV*1000);timers.push(tick)};
   $('#ivBox').hidden=true;$('#ivBtn').setAttribute('aria-pressed','false');
   holdWake();
 }
 $('#snd').onclick=()=>{const b=$('#snd');
-  if(snd){soundOff();b.textContent='소리 켜기';b.setAttribute('aria-pressed','false')}
-  else{const k=['bubbles','droplets','caustics','ripple'].includes(S.exp.sc)?'water':'soft';if(soundOn(k)){b.textContent='소리 끄기';b.setAttribute('aria-pressed','true')}}};
+  if(voiceOn){stopVoice();b.textContent='안내 듣기';b.setAttribute('aria-pressed','false');return}
+  if(!TTS){b.textContent='이 기기는 안 돼요';return}
+  voiceOn=true;b.textContent='안내 끄기';b.setAttribute('aria-pressed','true');
+  speakLine($('#expQ').textContent||'천천히 안내해 드릴게요.')};
 $('#ivBtn').onclick=()=>{const b=$('#ivBtn'),box=$('#ivBox'),on=box.hidden;
   box.hidden=!on;b.setAttribute('aria-pressed',String(on));if(on){$('#memoBox').hidden=true;$('#memoBtn').setAttribute('aria-pressed','false')}};
 $('#memoBtn').onclick=()=>{const b=$('#memoBtn'),box=$('#memoBox'),on=box.hidden;
