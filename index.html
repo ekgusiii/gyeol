@@ -815,18 +815,6 @@ addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{for(const o o
   if(Math.abs(r.width-(o.w||0))<2&&Math.abs(r.height-(o.h||0))<2)continue;o.size();o.paint(o.animate?(performance.now()-o.t0)/1000:4)}},250)});
 
 /* ---------- 소리 ---------- */
-let AC=null,snd=null;
-function soundOn(kind){
-  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();
-   const n=AC.sampleRate*3,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let l=0;
-   for(let i=0;i<n;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=kind==='water'?w*.5:l*3.2}
-   const s=AC.createBufferSource();s.buffer=b;s.loop=true;const f=AC.createBiquadFilter(),g=AC.createGain();g.gain.value=0;
-   if(kind==='water'){f.type='bandpass';f.frequency.value=1100;f.Q.value=.6}else{f.type='lowpass';f.frequency.value=700}
-   const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.23;lg.gain.value=kind==='water'?.05:.03;lfo.connect(lg);lg.connect(g.gain);
-   s.connect(f);f.connect(g);g.connect(AC.destination);s.start();lfo.start();g.gain.linearRampToValueAtTime(kind==='water'?.1:.16,AC.currentTime+2);
-   snd={s,g,lfo};return true}catch(e){return false}
-}
-function soundOff(){if(!snd)return;try{const{s,g,lfo}=snd;g.gain.cancelScheduledValues(AC.currentTime);g.gain.linearRampToValueAtTime(0,AC.currentTime+.6);setTimeout(()=>{try{s.stop();lfo.stop()}catch(e){}},700)}catch(e){}snd=null}
 
 /* ---------- 상태·저장 ---------- */
 const $=s=>document.querySelector(s);
@@ -849,7 +837,7 @@ setProg('home');
 function go(name,back){
   if(name===cur)return;
   clearTimers();unmount(cur);
-  if(cur==='exp'){soundOff();stopVoice();releaseWake()}
+  if(cur==='exp'){stopVoice();releaseWake()}
   if((cur==='enter'||cur==='exp')&&name!=='enter'&&name!=='exp')stopListen();
   if(!back)stack.push(name);
   document.getElementById('s-'+cur).classList.remove('on');
