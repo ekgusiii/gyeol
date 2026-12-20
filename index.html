@@ -983,11 +983,16 @@ function guideStream(sense,fallback,now){
   const L=(!now&&S.action)?objectLines(S.action,sense):[];
   if(!L.length)return base;
   const shuf=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
-  let bag=[],n=0,prev='';
+  /* 순서는 매번 다르게: 활동 문구와 기본 문구를 무작위로 섞고, 최근 들은 문구는 세션을 넘어서도 피한다 */
+  const key='gyeol_seen_obj_'+sense;let recent=[];try{recent=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){}
+  const mark=t=>{recent=recent.filter(x=>x!==t);recent.push(t);recent=recent.slice(-Math.max(8,Math.floor(L.length*.7)));try{localStorage.setItem(key,JSON.stringify(recent))}catch(e){}};
+  let n=0,prev='',bag=[];
+  const pickObj=()=>{
+    if(!bag.length){bag=shuf(L.filter(t=>!recent.includes(t)));if(!bag.length)bag=shuf(L)}
+    let t=bag.pop();if(t===prev&&bag.length)t=bag.pop();mark(t);return t};
   return{next(){n++;
-    if(n===1||n%3===0)return prev=base.next();
-    if(!bag.length){bag=shuf(L);if(bag.length>1&&bag[bag.length-1]===prev)bag.reverse()}
-    return prev=bag.pop()}}}
+    if(n===1)return prev=base.next();
+    return prev=(Math.random()<.34)?base.next():pickObj()}}}
 function startFromSense(){
   const [n,,sc]=P.sense,g=GUIDE[n];
   S.exp={t:`${S.now?'지금':S.action} · ${n}`,d:S.now?`지금 이 순간 ${n}에 집중하기`:`${S.action} 하는 동안 ${n}에 집중하기`,st:n,now:!!S.now,sc,p:PAL[sc],mine:true,
