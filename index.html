@@ -309,8 +309,8 @@ body[data-s=exp] #prog em{opacity:0}#s-exp #ivBtn svg{display:block;transition:t
 
 <style>
 .inrow{position:relative}
-#s-home .inrow input{padding-right:58px}
-#goArrow{position:absolute;right:0;bottom:7px;width:44px;height:44px;border-radius:50%;background:#fff;color:#111;box-shadow:0 1px 10px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;
+#s-home .inrow input{padding-right:0}
+#goArrow{display:none!important;position:absolute;right:0;bottom:7px;width:44px;height:44px;border-radius:50%;background:#fff;color:#111;box-shadow:0 1px 10px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;
   opacity:0;transform:translateX(-14px) scale(.6);pointer-events:none;transition:opacity .35s ease,transform .55s cubic-bezier(.2,1.2,.3,1)}
 #goArrow.on{opacity:1;transform:none;pointer-events:auto}
 #goArrow:active{transform:scale(.92);transition-duration:.12s}
@@ -850,9 +850,10 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))back()}
 /* HOME */
 const EX=['설거지하기','방 청소하기','운동하기','공부하기','빨래하기'];
 $('#ex').innerHTML=EX.map(x=>`<button type="button">${x}</button>`).join('');
-function syncGo(){const on=!!$('#action').value.trim(),a=$('#goArrow');a.classList.toggle('on',on);a.tabIndex=on?0:-1;a.classList.remove('idle');if(on)setTimeout(()=>a.classList.add('idle'),900)}
+function syncLabel(){const v=$('#action').value.trim(),b=$('#start');b.textContent=v?v+' 시작':'그냥 시작하기';b.style.overflow='hidden';b.style.textOverflow='ellipsis';b.style.whiteSpace='nowrap'}
+function syncGo(){syncLabel();const on=!!$('#action').value.trim(),a=$('#goArrow');a.classList.toggle('on',on);a.tabIndex=on?0:-1;a.classList.remove('idle');if(on)setTimeout(()=>a.classList.add('idle'),900)}
 $('#ex').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#action').value=b.textContent;$('#action').focus();syncGo()}});
-$('#action').addEventListener('input',()=>{const a=$('#goArrow'),was=a.classList.contains('on'),on=!!$('#action').value.trim();if(on!==was)syncGo()});
+$('#action').addEventListener('input',()=>{syncLabel();const a=$('#goArrow'),was=a.classList.contains('on'),on=!!$('#action').value.trim();if(on!==was)syncGo()});
 function enterHome(){requestAnimationFrame(()=>document.querySelectorAll('.orbs canvas').forEach((c,i)=>{const sc=['motes','ripple','fabric'][i];mount('home',c,{sc,p:PAL[sc],t:''},true)}));$('#openLog').hidden=!store.length;if(store.length)$('#openLog').textContent=`지난 기록 ${store.length}`}
 function begin(){const v=$('#action').value.trim();if(!v)return startNow();
   S.now=false;S.action=v;S.exp=null;stack=['home'];go('sense')}
@@ -865,7 +866,7 @@ function openDiscover(){
   const mine=v;
   planAI(v).then(r=>{if(S.action!==mine)return;S.list=withCustom(r||GENERIC(v));S.loading=false;if(cur==='discover')buildDiscover()});
 }
-$('#start').onclick=startNow;$('#goArrow').onclick=begin;$('#action').addEventListener('keydown',e=>{if(e.key==='Enter'&&$('#action').value.trim())begin()});
+$('#start').onclick=begin;$('#goArrow').onclick=begin;$('#action').addEventListener('keydown',e=>{if(e.key==='Enter'&&$('#action').value.trim())begin()});
 $('#openLog').onclick=()=>go('log');
 let IV=10;try{const v=parseInt(localStorage.getItem('gyeol_iv'));if(v>=5&&v<=20)IV=v}catch(e){}
 let expRestart=null;
