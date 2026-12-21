@@ -1202,19 +1202,21 @@ const AU=new Audio();AU.preload='auto';
 function voiceDone(){speaking=false;if(resumeMic&&voiceOn&&cur==='exp'){resumeMic=false;setTimeout(startListen,500)}}
 /* 안내 문구가 뜰 때 칼림바 효과음(낮은음 262Hz). 소리를 WAV로 한 번 만들어 <audio>로 재생 — 아이폰 무음 스위치·자동재생 제한에 덜 걸림 */
 let _chAudio=null,_chUnlocked=false;
-function _chBuild(){const sr=22050,n=Math.floor(sr*1.8),f=262,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+function _chBuild(){const sr=22050,n=Math.floor(sr*1.2),f=262,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
   const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
   v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
   for(let i=0;i<n;i++){const t=i/sr,at=1-Math.exp(-t*600);
-    const x=(Math.sin(2*Math.PI*f*t)*Math.exp(-t*2.4)+.5*Math.sin(2*Math.PI*f*2*t)*Math.exp(-t*5)+.35*Math.sin(2*Math.PI*f*5.4*t)*Math.exp(-t*14))*at;
+    const x=(Math.sin(2*Math.PI*f*t)*Math.exp(-t*4)+.5*Math.sin(2*Math.PI*f*2*t)*Math.exp(-t*8)+.35*Math.sin(2*Math.PI*f*5.4*t)*Math.exp(-t*16))*at;
     v.setInt16(44+i*2,Math.max(-1,Math.min(1,x*.8))*32767,true)}
   return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))}
-function _chGet(){if(!_chAudio){_chAudio=new Audio(_chBuild());_chAudio.preload='auto';_chAudio.volume=.9}return _chAudio}
+function _chGet(){if(!_chAudio){_chAudio=new Audio(_chBuild());_chAudio.preload='auto';_chAudio.volume=.7}return _chAudio}
 function _chUnlock(){if(_chUnlocked)return;_chUnlocked=true;try{const a=_chGet();a.muted=true;const p=a.play();
   const done=()=>{try{a.pause();a.currentTime=0;a.muted=false}catch(e){}};if(p&&p.then)p.then(done).catch(()=>{_chUnlocked=false;a.muted=false});else done()}catch(e){_chUnlocked=false}}
 ['pointerdown','touchstart','click'].forEach(ev=>document.addEventListener(ev,_chUnlock,{passive:true}));
 function chime(){try{const a=_chGet();a.muted=false;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function cue(t){chime();if(!voiceOn)return;const tok=++speakTok;try{AU.pause()}catch(e){}try{if(TTS)speechSynthesis.cancel()}catch(e){}
+  timers.push(setTimeout(()=>{if(tok!==speakTok||!voiceOn||cur!=='exp')return;speakLine(t)},1300))}
 function speakLine(t){if(!voiceOn||!t)return;const f=AUDIO[t];
   if(!f){try{AU.pause()}catch(e){}return speakTTS(t)}
   try{if(TTS)speechSynthesis.cancel()}catch(e){}
@@ -1224,7 +1226,7 @@ function speakLine(t){if(!voiceOn||!t)return;const f=AUDIO[t];
   AU.src=AUDIO_BASE+f+'.mp3';
   if(!speaking){speaking=true;if(listening){resumeMic=true;stopListen()}}
   const p=AU.play();if(p&&p.catch)p.catch(()=>{if(tok===speakTok){speaking=false;speakTTS(t)}})}
-function stopVoice(){speakTok++;voiceOn=false;speaking=false;resumeMic=false;try{AU.pause()}catch(e){}try{if(TTS)speechSynthesis.cancel()}catch(e){}}
+function stopVoice(){speakTok++;try{if(_chAudio)_chAudio.pause()}catch(e){}voiceOn=false;speaking=false;resumeMic=false;try{AU.pause()}catch(e){}try{if(TTS)speechSynthesis.cancel()}catch(e){}}
 $('#voiceSel').onchange=e=>{voiceName=e.target.value;try{localStorage.setItem('gyeol_voice',voiceName)}catch(_){}
   if(TTS){const was=voiceOn;voiceOn=true;speakLine('이 목소리로 안내할게요.');voiceOn=was}};
 
@@ -1251,8 +1253,8 @@ function buildExp(){const x=S.exp;applyPhoto('#s-exp .bg',x);
   requestAnimationFrame(()=>mount('exp',$('#expCv'),x,true));
   const gen=x.mind?mindStream(x.mind):guideStream(x.st,x.q,x.now);
   const nextT=()=>{const t=gen.next();if(x.mind&&gen.done)timers.push(setTimeout(()=>go('sense'),IV*1000));return t};
-  const show=()=>{if(gen.done)return;q.classList.remove('in');timers.push(setTimeout(()=>{if(gen.done)return;const t=nextT();q.textContent=t;q.classList.add('in');chime();speakLine(t)},2200))};
-  timers.push(setTimeout(()=>{const t=nextT();q.textContent=t;q.classList.add('in');speakLine(t)},1200));
+  const show=()=>{if(gen.done)return;q.classList.remove('in');timers.push(setTimeout(()=>{if(gen.done)return;const t=nextT();q.textContent=t;q.classList.add('in');cue(t)},2200))};
+  timers.push(setTimeout(()=>{const t=nextT();q.textContent=t;q.classList.add('in');cue(t)},1200));
   let tick=setInterval(show,IV*1000);timers.push(tick);
   expRestart=()=>{clearInterval(tick);tick=setInterval(show,IV*1000);timers.push(tick)};
   $('#ivBox').hidden=true;$('#ivBtn').setAttribute('aria-pressed','false');
