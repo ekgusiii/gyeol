@@ -954,7 +954,7 @@ function setSense(i,scroll){
     if(!isR&&!u){const sc=SENSES[i][2];mount('senhero',$('#senHero'),{sc,p:PAL[sc],t:SENSES[i][0]},true)}
     $('#senNo').textContent='N°'+String(i+1).padStart(2,'0');
     $('#senName').textContent=isR?'마음':SENSES[i][0];
-    $('#senDesc').textContent=isR?'지금 여기엔 없는 것':SENSES[i][1];
+    $('#senDesc').textContent=isR?'주의가 머무는 곳':SENSES[i][1];
     $('#senGo').textContent=isR?'나에게 주의 모으기':'이 감각으로 시작';
     hero.classList.remove('swap');
   },150);
