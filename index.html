@@ -1156,7 +1156,8 @@ $('#skipEnter').onclick=()=>go('exp');
 /* 음성 기록: 말한 대답을 글로 받아 적는다 (지원되는 브라우저에서만) */
 let DICT=null,listening=false,micDenied=false;
 const R={says:[]};
-try{if(window.claude&&claude.use)claude.use('dictation').then(d=>{if(!d)return;DICT=d;
+/* 음성 기록 기능은 껐음 (다시 켜려면 아래 줄의 false를 지우기) */
+try{if(false&&window.claude&&claude.use)claude.use('dictation').then(d=>{if(!d)return;DICT=d;
   d.onFinal(({text})=>{const t=(text||'').trim();if(!t||speaking||(cur!=='enter'&&cur!=='exp'))return;const q=cur==='exp'?$('#expQ').textContent:'';R.says.push({q,t})});
   d.onState(({state})=>{listening=state==='listening';syncMic()});
   syncMic()}).catch(()=>{})}catch(e){}
