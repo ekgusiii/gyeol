@@ -272,24 +272,15 @@ body[data-s=exp] #prog em{opacity:0}#s-exp #ivBtn svg{display:block;transition:t
   <div id="mindSheet" class="mind" hidden role="dialog" aria-label="마음 확인">
     <div class="mback" id="mindBack"></div>
     <div class="mcard"><div class="mbody">
-      <div class="mtop"><small class="kk">MIND CHECK</small><button type="button" id="mindClose" aria-label="닫기">닫기</button></div>
+      <div class="mtop"><small class="kk">MIND</small><button type="button" id="mindClose" aria-label="닫기">닫기</button></div>
       <h3>지금 내 주의는<br>어디에 머물러 있나요?</h3>
       <div id="mindWhere" class="mopts">
         <button type="button" aria-pressed="false">과거</button>
         <button type="button" aria-pressed="false">현재</button>
         <button type="button" aria-pressed="false">미래</button>
       </div>
-      <div class="mstep2" id="mindFeelBox">
-        <p class="mnote" id="mindNote"></p>
-        <small class="kk">지금 느껴지는지 하나씩 눌러 보세요</small>
-        <div id="mindFeel" class="mfeel">
-          <button type="button" aria-pressed="false" data-label="숨이 들어오고 나가는 느낌"><i></i><span>숨이 들어오고 나가는 느낌</span></button>
-          <button type="button" aria-pressed="false" data-label="몸이 바닥에 받쳐지는 느낌"><i></i><span>몸이 바닥에 받쳐지는 느낌</span></button>
-          <button type="button" aria-pressed="false" data-label="지금 들리는 소리 하나"><i></i><span>지금 들리는 소리 하나</span></button>
-        </div>
-        <p class="mend" id="mindEnd"></p>
-      </div>
-    </div><div class="mfoot"><button class="cta" id="mindDone" type="button" disabled>감각 고르러 가기</button></div></div>
+      <p class="mhint">고르면 안내가 시작돼요</p>
+    </div></div>
   </div>
 </section>
 <style>
@@ -329,6 +320,7 @@ body[data-s=exp] #prog em{opacity:0}#s-exp #ivBtn svg{display:block;transition:t
 @keyframes mping{0%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(2.4)}}
 .mend{display:none;font:300 17px/1.7 var(--serif);color:#111;word-break:keep-all;margin-top:18px;padding-bottom:6px}
 .mend.on{display:block;animation:mfade .7s ease}
+.mhint{font:400 12px var(--sans);color:var(--mute);text-align:center;margin:14px 0 4px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 .mfoot{padding:14px 26px calc(18px + env(safe-area-inset-bottom));flex:none}
 </style>
 <section class="screen" id="s-pick" aria-label="감각 떠올리기">
@@ -964,7 +956,7 @@ function setSense(i,scroll){
     $('#senNo').textContent='N°'+String(i+1).padStart(2,'0');
     $('#senName').textContent=isR?'마음':SENSES[i][0];
     $('#senDesc').textContent=isR?'지금 여기엔 없는 것':SENSES[i][1];
-    $('#senGo').textContent=isR?'마음 확인하기':'이 감각으로 시작';
+    $('#senGo').textContent=isR?'나에게 주의 모으기':'이 감각으로 시작';
     hero.classList.remove('swap');
   },150);
 }
@@ -980,16 +972,23 @@ $('#senList').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('#senGo').onclick=()=>{if(senSel>=SENSES.length){openMind();return}P.rand=false;P.sense=SENSES[senSel];startListen();startFromSense()};
 /* 마음 확인: 마음은 지난 일·앞으로 올 일에만 있고, 지금 이 순간엔 느껴지는 것만 있다 */
 const MS=$('#mindSheet');
-const M_WHERE=[["지나간 장면은 잠시 그대로 두세요. 지금 내 몸에서 느껴지는 것에 집중하세요.", "기억 속에 머물러 있는 주의를 거두어 보세요. 지금 내 숨을 느껴보세요.", "그때의 일에서 잠시 벗어나세요. 지금 내 안에서 일어나는 감각을 살펴보세요.", "지나간 순간을 떠올리는 대신, 지금 내 몸에 주의를 기울이세요."], ["지금 내 안에서 느껴지는 것에 주의를 기울이세요.", "바깥을 바라보던 시선을 잠시 거두고, 내 몸의 감각을 느껴보세요.", "지금 내 안에서 일어나는 감각을 하나씩 살펴보세요.", "다른 곳으로 향했던 주의를 지금 내 몸으로 가져오세요."], ["아직 오지 않은 일은 잠시 그대로 두세요. 지금 내 몸으로 주의를 가져오세요.", "앞으로의 일을 생각하던 주의를 거두어 보세요. 지금 내 숨을 느껴보세요.", "머릿속에 그려지는 장면에서 벗어나 지금 내 안의 감각을 살펴보세요.", "아직 일어나지 않은 일 대신, 지금 내 몸에서 느껴지는 것에 집중하세요."]],M_FEEL=[["지금 내 안에서 숨이 오가고 있어요.", "숨이 지금 들어오고 나가요.", "코끝에 스치는 숨을 느껴보세요.", "가슴이 오르내리는 것을 느껴보세요.", "지금 내 안에서 숨이 움직여요.", "들이쉬고 내쉬는 숨을 확인하세요.", "숨이 지나가는 길을 느껴보세요.", "지금 이 순간에도 숨이 이어지고 있어요.", "배가 부풀고 가라앉는 것을 느껴보세요."], ["내 몸의 무게가 느껴져요.", "몸이 바닥에 닿아 있어요.", "바닥이 몸을 받치고 있어요.", "엉덩이에 닿는 면을 느껴보세요.", "발바닥과 바닥의 닿음을 확인하세요.", "몸의 무게가 아래로 향하고 있어요.", "몸이 닿아 있는 자리를 느껴보세요.", "지금 내 몸은 이곳에 있어요.", "바닥에 닿은 몸의 무게를 느껴보세요."], ["소리가 내 귀에 닿고 있어요.", "귀에 닿는 소리를 들어보세요."]],M_END=["이제 나에게 주의를 기울여 보세요.", "지금 내 안에서 느껴지는 것에 머무르세요.", "바깥을 향하던 주의를 내게 돌려보세요.", "지금 이 순간, 나에게 집중하세요.", "다른 곳을 향하던 마음이 내게 돌아왔어요.", "지금 내 몸에서 시작하세요.", "이제 내 안의 감각을 따라가 보세요.", "나에게 주의를 두고, 감각을 골라보세요."];
-const mPick=a=>a[Math.floor(Math.random()*a.length)];
-function openMind(){MS.classList.remove('s2');MS.querySelectorAll('button[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'));MS.querySelectorAll('#mindFeel button').forEach((b,i)=>{b.querySelector('span').textContent=b.dataset.label});$('#mindEnd').classList.remove('on');$('#mindDone').disabled=true;MS.hidden=false;requestAnimationFrame(()=>MS.classList.add('on'));MS.querySelector('.mbody').scrollTop=0}
+const MIND={"start": ["바깥을 향하던 주의를 잠시 거두어 보세요.", "지금 나에게 향하는 쪽으로 주의를 돌려보세요.", "다른 곳에 머물던 마음을 내 몸으로 가져오세요.", "바깥으로 향하던 시선을 잠시 거두어 보세요.", "지금은 다른 것보다 내 몸에 주의를 기울여 보세요.", "나를 둘러싼 것보다 내 안의 감각에 집중해 보세요.", "무언가를 향하던 주의를 잠시 내려놓아 보세요.", "지금 이 순간, 나 자신에게 주의를 기울여 보세요.", "다른 곳을 향하던 마음을 내 몸에 머물게 해보세요.", "지금은 바깥보다 내 안에서 느껴지는 것에 집중하세요.", "나에게서 멀어졌던 주의를 천천히 거두어 보세요.", "잠시 모든 것을 그대로 두고 나에게 집중해 보세요."], "past": ["지나간 장면은 잠시 그대로 두고 내 몸에 집중하세요.", "과거에 머물던 주의를 지금 내게로 가져오세요.", "이미 지나간 순간을 떠올리는 마음을 잠시 그대로 두세요.", "기억 속에 머물던 주의를 내 몸으로 돌려보세요.", "지나간 일은 잠시 내려두고 지금 내 숨을 느껴보세요.", "그때의 장면에서 벗어나 지금 내 몸에 머물러 보세요."], "now": ["지금 내 안에서 느껴지는 감각에 집중해 보세요.", "바깥에 머물던 주의를 내 몸으로 가져와 보세요.", "지금 이 순간, 내 몸에 주의를 기울여 보세요.", "주변의 상황보다 내 안의 감각을 먼저 느껴보세요.", "지금 나에게서 일어나는 감각을 천천히 살펴보세요.", "다른 곳으로 향하지 말고 내 몸에 머물러 보세요."], "future": ["아직 오지 않은 일은 잠시 그대로 두고 내 몸에 집중하세요.", "미래를 향하던 주의를 지금 내게로 가져오세요.", "앞으로의 일은 잠시 내려두고 내 숨을 느껴보세요.", "머릿속에 그려지는 장면을 그대로 두고 몸에 집중하세요.", "아직 오지 않은 순간 대신 지금 내 몸을 느껴보세요.", "다가올 일을 생각하던 마음을 내 안으로 돌려보세요."], "breath": ["코끝으로 들어오고 나가는 숨을 천천히 느껴보세요.", "숨이 들어올 때 몸 안에 생기는 느낌을 살펴보세요.", "숨을 내쉴 때 몸이 어떻게 달라지는지 느껴보세요.", "가슴이 숨을 따라 오르내리는 움직임을 느껴보세요.", "배가 숨을 따라 부풀고 가라앉는 것을 느껴보세요.", "숨이 몸 안으로 들어오는 느낌에 잠시 집중하세요.", "숨이 빠져나갈 때 몸에 남는 느낌을 느껴보세요.", "숨이 오가는 동안 몸 안의 작은 움직임을 느껴보세요.", "자연스럽게 이어지는 호흡의 흐름을 따라가 보세요.", "숨을 바꾸려 하지 말고 지금의 호흡을 느껴보세요.", "들이쉬는 숨과 내쉬는 숨의 차이를 느껴보세요.", "지금 내 안에서 이어지는 숨에 잠시 머물러 보세요."], "weight": ["몸이 바닥에 닿아 있는 느낌을 천천히 느껴보세요.", "엉덩이에 실린 몸의 무게를 가만히 느껴보세요.", "발바닥에 전해지는 바닥의 단단함을 느껴보세요.", "몸을 받치고 있는 곳에 주의를 기울여 보세요.", "몸의 무게가 아래로 내려가는 느낌을 느껴보세요.", "등과 바닥이 맞닿은 부분의 감각을 살펴보세요.", "몸이 닿아 있는 곳에 전해지는 압력을 느껴보세요.", "어깨와 등에서 힘이 빠지는 느낌을 살펴보세요.", "바닥에 기대어 있는 몸의 무게를 가만히 느껴보세요.", "몸을 지탱하는 발과 다리의 감각에 집중해 보세요.", "몸이 놓여 있는 자리에 그대로 무게를 실어보세요.", "지금 몸이 받쳐지고 있다는 느낌에 머물러 보세요."], "body": ["손끝에 남아 있는 미세한 감각을 천천히 느껴보세요.", "손바닥 안쪽에 전해지는 온도를 살펴보세요.", "가슴 안에서 느껴지는 작은 움직임에 집중해 보세요.", "배 안쪽에 느껴지는 감각을 가만히 살펴보세요.", "얼굴에 남아 있는 힘과 긴장을 느껴보세요.", "턱 주변의 근육이 어떻게 느껴지는지 살펴보세요.", "피부에 닿는 옷의 감촉을 천천히 느껴보세요.", "손가락 사이에 느껴지는 작은 감각을 살펴보세요.", "가슴과 배 사이에 느껴지는 움직임에 집중하세요.", "몸 안에서 따뜻하거나 서늘하게 느껴지는 곳을 살펴보세요.", "피부 아래에서 느껴지는 작은 떨림을 가만히 느껴보세요.", "몸의 어느 한 곳에 머무는 감각을 천천히 느껴보세요."], "center": ["배의 가운데에 주의를 모아 천천히 느껴보세요.", "몸의 한가운데에 의식을 두고 가만히 머물러 보세요.", "배 안쪽에서 느껴지는 작은 움직임에 집중하세요.", "가슴과 배 사이에 주의를 조용히 모아보세요.", "몸의 중심에서 느껴지는 감각을 천천히 살펴보세요.", "지금 내 몸의 가운데에 주의를 머물게 해보세요.", "배 안쪽에 손을 얹고 전해지는 감각을 느껴보세요.", "몸의 가운데에서 숨이 움직이는 느낌을 살펴보세요.", "몸의 중심에 주의를 두고 잠시 그대로 있어 보세요.", "내 몸 안쪽으로 주의를 조금 더 모아보세요.", "몸 한가운데에 머무는 느낌을 가만히 느껴보세요.", "지금 내 중심에 조용히 머물러 보세요."], "stay": ["지금 느껴지는 감각 그대로 잠시 머물러 보세요.", "몸 안에 남아 있는 느낌을 가만히 느껴보세요.", "무언가를 바꾸려 하지 말고 그대로 있어 보세요.", "지금 내 안에 느껴지는 것만 가만히 두세요.", "몸의 감각에 주의를 두고 잠시 쉬어가세요.", "지금 이대로 내 몸에 머물러 보세요.", "느껴지는 감각을 그대로 받아들이세요.", "내 안에 머무는 느낌을 천천히 느껴보세요.", "지금의 감각과 함께 잠시 있어 보세요.", "몸 안의 느낌에 조용히 머물러 보세요.", "나에게 주의를 두고 가만히 있어 보세요.", "지금 내 안에 그대로 머무르세요."], "end": ["이제 나에게 주의를 둔 채 원하는 감각을 골라보세요.", "내 안에 머무르는 느낌 그대로 감각을 선택하세요.", "지금의 나에게 집중한 채 감각을 골라보세요.", "내 몸에 머물던 주의를 그대로 간직하며 감각을 골라보세요.", "나에게 돌아온 주의를 유지하며 감각을 선택하세요.", "지금 내 안에서 느껴지는 감각을 따라가 보세요.", "내 안에 머무는 채로 경험하고 싶은 감각을 골라보세요.", "지금의 감각을 이어가며 원하는 것을 선택하세요.", "나에게 머물러 있는 채 다음 감각을 선택하세요.", "지금 내 몸에서 시작할 감각을 하나 골라보세요.", "내 안에 주의를 둔 채 천천히 감각을 선택하세요.", "지금의 나를 느끼며 원하는 감각으로 이어가세요."]};
+const mShuf=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+function openMind(){MS.querySelectorAll('button[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'));MS.hidden=false;requestAnimationFrame(()=>MS.classList.add('on'))}
 function closeMind(){MS.classList.remove('on');setTimeout(()=>{MS.hidden=true},320)}
-$('#mindWhere').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const bs=[...MS.querySelectorAll('#mindWhere button')];bs.forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));$('#mindNote').textContent=mPick(M_WHERE[bs.indexOf(b)]);MS.classList.add('s2')});
-$('#mindFeel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.getAttribute('aria-pressed')==='true')return;const bs=[...MS.querySelectorAll('#mindFeel button')];b.setAttribute('aria-pressed','true');b.querySelector('span').textContent=mPick(M_FEEL[bs.indexOf(b)]);try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}
-  const all=MS.querySelectorAll('#mindFeel button[aria-pressed=true]').length>=3;$('#mindDone').disabled=!all;
-  if(all){const e2=$('#mindEnd');e2.textContent=mPick(M_END);e2.classList.add('on');setTimeout(()=>{const mb=MS.querySelector('.mbody');mb.scrollTo({top:mb.scrollHeight,behavior:'smooth'})},150)}});
+/* 마음 체험: 시작(고른 위치에 맞게) -> 숨 -> 몸의 무게 -> 몸 안의 감각 -> 중심 -> 머무르기 -> 마무리. 단계 순서는 고정, 단계 안의 문장은 매번 무작위 */
+function mindStream(w){
+  const bag={};const take=k=>{if(!bag[k]||!bag[k].length)bag[k]=mShuf(MIND[k]);return bag[k].pop()};
+  const plan=[w,'start','breath','breath','weight','weight','body','body','center','center','stay','stay','end'];
+  let i=0;const g={done:false,next(){const t=take(plan[Math.min(i,plan.length-1)]);i++;if(i>=plan.length)g.done=true;return t}};return g}
+function startMind(w){
+  const sc='rhythm';P.sense=['마음','내 안으로 주의 가져오기',sc];P.rand=false;
+  S.exp={t:'지금 · 마음',d:'주의를 내 안으로 가져오기',st:'마음',now:true,sc,p:PAL[sc],mine:true,mind:w,o:[],
+    e:['잠시 나에게 주의를 모아 보세요.','바깥을 향하던 주의를 내 몸으로 가져와요.'],soft:'생각이 떠올라도 그대로 두어도 괜찮아요.',q:[]};
+  R.says=[];S.summary=null;S.memo='';go('enter')}
+$('#mindWhere').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const bs=[...MS.querySelectorAll('#mindWhere button')];b.setAttribute('aria-pressed','true');
+  const w=['past','now','future'][bs.indexOf(b)];setTimeout(()=>{closeMind();startMind(w)},220)});
 $('#mindClose').onclick=closeMind;$('#mindBack').onclick=closeMind;
-$('#mindDone').onclick=()=>{closeMind();setSense(0,true)};
 /* 감각을 고르면 바로 진입(ENTER) 화면으로 */
 const GUIDE={시각:['눈이 머무는 곳을 따라가 보세요. 빛과 그늘, 색이 변하는 자리를 가만히 바라보세요.',["눈을 천천히 한 번 깜빡이세요.", "앞을 보세요. 한 곳에 눈을 두고, 그곳만 바라보세요.", "지금 보이는 것 중 가장 밝은 곳을 찾아 눈을 옮기세요.", "그곳의 색을 하나만 정해서 바라보세요. 이름은 붙이지 않아도 돼요.", "이번에는 가장 어두운 곳으로 눈을 옮기세요.", "밝은 곳과 어두운 곳의 경계선을 눈으로 천천히 따라가세요.", "눈에 힘을 빼세요. 이마와 눈 주위가 부드러워지게 두세요.", "보려고 하지 말고, 눈에 들어오는 대로 두세요."]],
  청각:['가장 먼 소리에서 가장 가까운 소리까지 천천히 들어 보세요.',["눈을 감거나 시선을 아래로 두세요.", "귀에 주의를 모으세요. 양쪽 귀가 열려 있다고 느껴 보세요.", "들리는 소리 중 가장 큰 소리 하나를 고르세요.", "이제 가장 먼 곳에서 들리는 소리를 찾아보세요.", "그 먼 소리만 5초 동안 따라가세요.", "이번에는 가장 가까운 소리, 내 몸에서 나는 소리를 들어 보세요.", "소리가 없는 틈이 있는지 들어 보세요.", "소리를 판단하지 말고, 귀로 들어오는 대로 두세요."]],
@@ -1146,7 +1145,7 @@ $('#goEnter').onclick=()=>go('enter');
 
 /* ENTER */
 function buildEnter(){const x=S.exp;applyPhoto('#s-enter .bg',x);
-  $('#entTxt').innerHTML=[x.e[0],x.e[1],'특별한 것을 찾으려고 하지 않아도 괜찮아요.'].map((t,i)=>`<p class="${i===2?'soft':''}">${esc(t)}</p>`).join('');
+  $('#entTxt').innerHTML=[x.e[0],x.e[1],x.soft||'특별한 것을 찾으려고 하지 않아도 괜찮아요.'].map((t,i)=>`<p class="${i===2?'soft':''}">${esc(t)}</p>`).join('');
   const bar=$('#entBar');bar.style.transition='none';bar.style.width='0';
   requestAnimationFrame(()=>{mount('enter',$('#entCv'),x,true);
     bar.style.transition='width 13s linear';bar.style.width='100%';
@@ -1165,7 +1164,7 @@ try{if(window.claude&&claude.use)claude.use('dictation').then(d=>{if(!d)return;D
 function syncMic(){
   const b=$('#mic');if(!b)return;b.hidden=!DICT||micDenied;
   b.textContent=listening?'음성 기록 중':'음성 기록 꺼짐';b.setAttribute('aria-pressed',String(listening));
-  $('#micNote').hidden=!(DICT&&!micDenied)}
+  $('#micNote').hidden=!(DICT&&!micDenied)||!!(S.exp&&S.exp.mind)}
 function startListen(){if(!DICT||micDenied||listening)return;
   try{DICT.start().catch(e=>{const m=String((e&&(e.code||e.message))||e);if(m.includes('not_granted')){micDenied=true;syncMic()}})}catch(e){}}
 async function stopListen(){if(!DICT||!listening)return;try{await DICT.stop()}catch(e){}}
@@ -1235,9 +1234,10 @@ function buildExp(){const x=S.exp;applyPhoto('#s-exp .bg',x);
   $('#expTitle').textContent=x.t;stopVoice();$('#snd').textContent='안내 듣기';$('#snd').setAttribute('aria-pressed','false');
   const q=$('#expQ');q.classList.remove('in');
   requestAnimationFrame(()=>mount('exp',$('#expCv'),x,true));
-  const gen=guideStream(x.st,x.q,x.now);
-  const show=()=>{q.classList.remove('in');timers.push(setTimeout(()=>{const t=gen.next();q.textContent=t;q.classList.add('in');speakLine(t)},2200))};
-  timers.push(setTimeout(()=>{const t=gen.next();q.textContent=t;q.classList.add('in');speakLine(t)},1200));
+  const gen=x.mind?mindStream(x.mind):guideStream(x.st,x.q,x.now);
+  const nextT=()=>{const t=gen.next();if(x.mind&&gen.done)timers.push(setTimeout(()=>go('sense'),IV*1000));return t};
+  const show=()=>{if(gen.done)return;q.classList.remove('in');timers.push(setTimeout(()=>{if(gen.done)return;const t=nextT();q.textContent=t;q.classList.add('in');speakLine(t)},2200))};
+  timers.push(setTimeout(()=>{const t=nextT();q.textContent=t;q.classList.add('in');speakLine(t)},1200));
   let tick=setInterval(show,IV*1000);timers.push(tick);
   expRestart=()=>{clearInterval(tick);tick=setInterval(show,IV*1000);timers.push(tick)};
   $('#ivBox').hidden=true;$('#ivBtn').setAttribute('aria-pressed','false');
